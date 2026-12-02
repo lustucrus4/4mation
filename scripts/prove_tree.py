@@ -47,7 +47,9 @@ from game.game_state import GameState  # noqa: E402
 
 N = 7
 LOGIC = GameLogic(N, N, 4)
-DEFAULT_ENGINE = ROOT / "script" / "solver_rust" / "target" / "release" / "4mation-engine"
+DEFAULT_ENGINE = ROOT / "script" / "solver_rust" / "target" / "release" / (
+    "4mation-engine.exe" if sys.platform == "win32" else "4mation-engine"
+)
 
 sys.setrecursionlimit(10000)
 

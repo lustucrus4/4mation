@@ -323,22 +323,22 @@
    2,
    1
   ],
-  "budget_ms": 1800000,
-  "depth": 32,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 10800000,
+  "depth": 33,
+  "elapsed_ms": 1849659,
+  "mate_in": 33,
+  "proven": "gain"
  },
  "1,2 1,3": {
   "best_move": [
    2,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 33,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 10800000,
+  "depth": 37,
+  "elapsed_ms": 9595838,
+  "mate_in": 37,
+  "proven": "gain"
  },
  "1,2 2,1": {
   "best_move": [
@@ -356,22 +356,22 @@
    3,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 34,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 10800000,
+  "depth": 35,
+  "elapsed_ms": 1288322,
+  "mate_in": 35,
+  "proven": "gain"
  },
  "1,2 2,3": {
   "best_move": [
    1,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 36,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 10800000,
+  "depth": 37,
+  "elapsed_ms": 1862004,
+  "mate_in": 37,
+  "proven": "gain"
  },
  "1,3 0,2": {
   "best_move": [
@@ -441,12 +441,12 @@
  },
  "1,3 2,3": {
   "best_move": [
-   2,
-   4
+   1,
+   2
   ],
-  "budget_ms": 1800000,
-  "depth": 36,
-  "elapsed_ms": 1800000,
+  "budget_ms": 10800000,
+  "depth": 39,
+  "elapsed_ms": 10800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },

@@ -18,6 +18,13 @@ ses coups légaux sont couverts implicitement (le vérificateur les énumère lu
 - Résultat : **gain forcé du premier joueur**, 30 demi-coups au plus après l'ouverture.
 - Taille : 90 566 positions, 69 185 coups d'attaque. Construit en 160 s, sans tablebase.
 
+## `proof_22.json.gz` — commencer en (2,2) gagne aussi
+
+- Ouverture : X en (2,2) — et donc aussi en (2,4), (4,2), (4,4) par symétrie.
+- Résultat : **gain forcé du premier joueur**, 36 demi-coups au plus après l'ouverture.
+- Taille : 263 179 positions, 198 054 coups d'attaque. Construit en 626 s, sans tablebase,
+  avec `scripts/prove_openings.py` (la réponse la plus dure, (3,3), a demandé 261 s).
+
 ## Bilan
 
 Conséquence : 4mation sur 7×7 est **résolu faiblement** — avec un jeu parfait, le

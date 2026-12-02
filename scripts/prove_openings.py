@@ -153,7 +153,7 @@ def main() -> int:
             if not out.exists():
                 print(f"    construction du certificat -> {out.name}", flush=True)
                 subprocess.run([sys.executable, str(ROOT / "scripts" / "prove_tree.py"), "build",
-                                "--opening", fmt(first), "--out", str(out), "--engine", engine,
+                                "--opening", fmt(first), "--out", str(out), "--engine", engine, "--depth", "80",
                                 "--time-ms", str(time_ms)], check=False)
             r = subprocess.run([sys.executable, str(ROOT / "scripts" / "prove_tree.py"), "verify", str(out)],
                                capture_output=True, text=True)

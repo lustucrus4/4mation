@@ -292,7 +292,7 @@ def main() -> int:
     b.add_argument("--out", required=True)
     b.add_argument("--engine", default=str(DEFAULT_ENGINE))
     b.add_argument("--tt-mb", type=int, default=2048)
-    b.add_argument("--depth", type=int, default=40)
+    b.add_argument("--depth", type=int, default=80)
     b.add_argument("--time-ms", type=int, default=600000)
     v = sub.add_parser("verify")
     v.add_argument("file")

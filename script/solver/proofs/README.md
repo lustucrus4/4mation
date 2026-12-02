@@ -68,9 +68,12 @@ Mesure du 2026-12-02 (positions de parties aléatoires, budget 10 s, 4 cœurs cl
 | 32 | 59/60 | 26/60 |
 
 Avec 2 s : 5/100 au demi-coup 8, 12/100 au 10, 27/100 au 12. Le moteur sait donc presque
-toujours dire qui gagne après une quinzaine de demi-coups, mais il ne classe pas encore
-tous les coups (il s'arrête dès que la position est prouvée, et il ne sait pas prouver une
-nulle sans tablebase).
+toujours dire qui gagne après une quinzaine de demi-coups. En revanche, il s'arrêtait dès
+que la position était prouvée, sans prouver les autres coups.
 
-Donne, par demi-coup, la part de positions aléatoires que le moteur prouve en moins de
-2 s. Le livre d'ouvertures prouvé doit couvrir les demi-coups où ce taux n'est pas 100 %.
+L'option de requête `"prove_all": true` (avec `"exact": true`) le fait continuer jusqu'à
+ce que chaque coup ait une valeur prouvée. Avec elle (`--prove-all`, 30 positions, 10 s) :
+28/30 positions entièrement prouvées au demi-coup 20, et 28/30 au demi-coup 28. Les cas
+restants sont surtout des nulles : sans tablebase, le moteur ne sait pas prouver une nulle.
+
+Le livre d'ouvertures prouvé doit couvrir les demi-coups où ce taux n'est pas 100 %.

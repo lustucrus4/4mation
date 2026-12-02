@@ -54,6 +54,8 @@ def main() -> int:
     ap.add_argument("--engine", default=str(DEFAULT_ENGINE))
     ap.add_argument("--tt-mb", type=int, default=1024)
     ap.add_argument("--seed", type=int, default=211)
+    ap.add_argument("--prove-all", action="store_true",
+                    help="demande au moteur de prouver chaque coup (option prove_all)")
     ap.add_argument("--out", default=None, help="fichier JSON de résultats")
     args = ap.parse_args()
 
@@ -83,6 +85,7 @@ def main() -> int:
                 "time_ms": args.time_ms,
                 "exact": True,
                 "all_moves": True,
+                "prove_all": args.prove_all,
             }
             eng.stdin.write(json.dumps(req) + "\n")
             eng.stdin.flush()

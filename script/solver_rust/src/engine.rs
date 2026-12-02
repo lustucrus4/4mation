@@ -345,6 +345,7 @@ pub struct Engine {
     skips: u64,
     exact_root: bool,
     all_root_moves: bool,
+    prove_all_root: bool,
 }
 
 impl Engine {
@@ -361,6 +362,7 @@ impl Engine {
             skips: 0,
             exact_root: false,
             all_root_moves: false,
+            prove_all_root: false,
         }
     }
 
@@ -371,6 +373,14 @@ impl Engine {
     /// entre eux et pas seulement connaître le meilleur.
     pub fn set_exact_root(&mut self, on: bool) {
         self.exact_root = on;
+    }
+
+    /// Avec `exact_root`, ne s'arrête plus au premier mat trouvé à la racine :
+    /// l'approfondissement continue jusqu'à ce que CHAQUE coup de la racine ait
+    /// une valeur prouvée (gain ou perte), ou jusqu'à la limite de temps ou de
+    /// profondeur. Sert à dire avec certitude « ce coup-ci perd ».
+    pub fn set_prove_all_root(&mut self, on: bool) {
+        self.prove_all_root = on;
     }
 
     /// Quand il est actif, la racine n'est plus réduite par symétrie : le moteur
@@ -487,9 +497,13 @@ impl Engine {
             score = score_d;
             moves = list_d;
             depth_done = depth;
-            // Un mat forcé est trouvé : inutile de descendre plus loin.
+            // Un mat forcé est trouvé : inutile de descendre plus loin, sauf si
+            // l'on veut une valeur prouvée pour chaque coup de la racine.
             if score.abs() >= MATE_MARGIN {
-                break;
+                let all_proven = moves.iter().all(|m| m.exact && m.score.abs() >= MATE_MARGIN);
+                if !(self.exact_root && self.prove_all_root) || all_proven {
+                    break;
+                }
             }
             depth += 1;
         }
@@ -918,6 +932,46 @@ mod tests {
         assert!(start.elapsed() < Duration::from_millis(2500), "temps respecté");
         assert!(r.best.is_some());
         assert!(r.truncated);
+    }
+
+    #[test]
+    fn prove_all_prouve_chaque_coup_de_la_racine() {
+        // Position gagnante où la recherche normale s'arrête au premier mat et
+        // laisse d'autres coups en simple estimation ; prove_all doit continuer
+        // jusqu'à une valeur prouvée pour chaque coup.
+        let p1 = bit(0, 1) | bit(0, 3) | bit(1, 1) | bit(1, 3) | bit(2, 1) | bit(2, 2) | bit(3, 4) | bit(3, 5) | bit(3, 6) | bit(4, 2) | bit(5, 3);
+        let p2 = bit(0, 0) | bit(0, 2) | bit(1, 2) | bit(1, 4) | bit(2, 4) | bit(3, 1) | bit(3, 2) | bit(4, 3) | bit(4, 5) | bit(4, 6) | bit(5, 2);
+        let (side, last) = (1u8, idx(4, 3) as u8);
+        let cfg = || EngineConfig {
+            tt_mb: 64,
+            max_depth: 40,
+            time_ms: 10_000,
+        };
+
+        let mut normal = Engine::new(cfg());
+        normal.set_exact_root(true);
+        let r = normal.search(p1, p2, side, last);
+        assert!(r.score >= MATE_MARGIN, "la position est gagnante");
+        assert!(
+            r.moves.iter().any(|m| m.score.abs() < MATE_MARGIN),
+            "sans prove_all, au moins un coup reste une estimation"
+        );
+
+        let mut complet = Engine::new(cfg());
+        complet.set_exact_root(true);
+        complet.set_prove_all_root(true);
+        let r = complet.search(p1, p2, side, last);
+        assert!(!r.truncated);
+        assert!(r.score >= MATE_MARGIN);
+        for m in &r.moves {
+            assert!(
+                m.exact && m.score.abs() >= MATE_MARGIN,
+                "coup ({}, {}) non prouvé : score {}",
+                m.mv as usize / 7,
+                m.mv as usize % 7,
+                m.score
+            );
+        }
     }
 
     #[test]

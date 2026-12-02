@@ -25,6 +25,14 @@ ses coups légaux sont couverts implicitement (le vérificateur les énumère lu
 - Taille : 263 179 positions, 198 054 coups d'attaque. Construit en 626 s, sans tablebase,
   avec `scripts/prove_openings.py` (la réponse la plus dure, (3,3), a demandé 261 s).
 
+## `proof_12.json.gz` — commencer en (1,2) gagne aussi
+
+- Ouverture : X en (1,2) — et donc aussi ses 7 cases symétriques ((1,4), (2,1), (2,5),
+  (4,1), (4,5), (5,2), (5,4)).
+- Résultat : **gain forcé du premier joueur**, 37 demi-coups au plus après l'ouverture.
+- Taille : 785 845 positions, 587 447 coups d'attaque (3 Mo compressé). Construit en
+  5 h 35 sans tablebase ; la réponse la plus dure, (1,3), avait demandé 2 h 40 de recherche.
+
 ## Les autres premiers coups (en cours)
 
 Recherche du 2026-12-02 (`scripts/prove_openings.py`, 30 min par réponse du second joueur,
@@ -33,7 +41,6 @@ Recherche du 2026-12-02 (`scripts/prove_openings.py`, 30 min par réponse du sec
 | Premier coup | Réponses prouvées gagnantes pour le premier joueur | Réponses encore ouvertes |
 | --- | ---: | --- |
 | (1,3) | 7 sur 8 | (2,3) |
-| (1,2) | 4 sur 8 | (1,1) (1,3) (2,2) (2,3) |
 | (1,1) | 2 sur 8 | (0,0) (0,1) (1,0) (1,2) (2,1) (2,2) |
 | (0,3) | 0 sur 5 | toutes |
 | (0,2) | 0 sur 5 | toutes |
@@ -45,6 +52,9 @@ demandent plus de 30 min par réponse : la suite tourne sur un PC 16 cœurs avec
 `scripts\run_prove_openings.bat 240`, qui reprend là où ce fichier s'est arrêté.
 
 ## Bilan
+
+Premières cases prouvées gagnantes : 17 sur 49 ((3,3), les 4 de (2,3), les 4 de (2,2),
+les 8 de (1,2)).
 
 Conséquence : 4mation sur 7×7 est **résolu faiblement** — avec un jeu parfait, le
 premier joueur gagne.

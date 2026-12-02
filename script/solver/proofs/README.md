@@ -25,6 +25,25 @@ ses coups légaux sont couverts implicitement (le vérificateur les énumère lu
 - Taille : 263 179 positions, 198 054 coups d'attaque. Construit en 626 s, sans tablebase,
   avec `scripts/prove_openings.py` (la réponse la plus dure, (3,3), a demandé 261 s).
 
+## Les autres premiers coups (en cours)
+
+Recherche du 2026-12-02 (`scripts/prove_openings.py`, 30 min par réponse du second joueur,
+4 cœurs cloud). Le détail est dans `openings_state.json`.
+
+| Premier coup | Réponses prouvées gagnantes pour le premier joueur | Réponses encore ouvertes |
+| --- | ---: | --- |
+| (1,3) | 7 sur 8 | (2,3) |
+| (1,2) | 4 sur 8 | (1,1) (1,3) (2,2) (2,3) |
+| (1,1) | 2 sur 8 | (0,0) (0,1) (1,0) (1,2) (2,1) (2,2) |
+| (0,3) | 0 sur 5 | toutes |
+| (0,2) | 0 sur 5 | toutes |
+| (0,1) | 0 sur 5 | toutes |
+| (0,0) | 0 sur 3 | toutes |
+
+Aucune réponse n'a été trouvée gagnante pour le second joueur. Les bords et les coins
+demandent plus de 30 min par réponse : la suite tourne sur un PC 16 cœurs avec
+`scripts\run_prove_openings.bat 240`, qui reprend là où ce fichier s'est arrêté.
+
 ## Bilan
 
 Conséquence : 4mation sur 7×7 est **résolu faiblement** — avec un jeu parfait, le

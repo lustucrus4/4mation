@@ -33,28 +33,35 @@ ses coups légaux sont couverts implicitement (le vérificateur les énumère lu
 - Taille : 785 845 positions, 587 447 coups d'attaque (3 Mo compressé). Construit en
   5 h 35 sans tablebase ; la réponse la plus dure, (1,3), avait demandé 2 h 40 de recherche.
 
+## `proof_13.json.gz` — commencer en (1,3) gagne aussi
+
+- Ouverture : X en (1,3) — et donc aussi en (3,1), (3,5), (5,3) par symétrie.
+- Résultat : **gain forcé du premier joueur**, 41 demi-coups au plus après l'ouverture.
+- Taille : 357 022 positions (1,4 Mo compressé). Construit en 5 h 31 sans tablebase, sur
+  le PC (profondeur 80) ; la réponse la plus dure, (2,3), avait demandé 6 h de recherche.
+
 ## Les autres premiers coups (en cours)
 
-Recherche du 2026-12-02 (`scripts/prove_openings.py`, 30 min par réponse du second joueur,
-4 cœurs cloud). Le détail est dans `openings_state.json`.
+Recherches du 2026-12-02 et du 2026-12-03 (`scripts/prove_openings.py`, jusqu'à **8 h
+par réponse** du second joueur sur un PC 16 cœurs). Le détail est dans
+`openings_state.json`.
 
-| Premier coup | Réponses prouvées gagnantes pour le premier joueur | Réponses encore ouvertes |
+| Premier coup | Réponses prouvées gagnantes pour le premier joueur | Réponses encore ouvertes (8 h sans preuve) |
 | --- | ---: | --- |
-| (1,3) | 7 sur 8 | (2,3) |
-| (1,1) | 2 sur 8 | (0,0) (0,1) (1,0) (1,2) (2,1) (2,2) |
+| (1,1) | 7 sur 8 | (2,2) |
+| (0,2) | 1 sur 5 | (0,1) (0,3) (1,2) (1,3) |
 | (0,3) | 0 sur 5 | toutes |
-| (0,2) | 0 sur 5 | toutes |
 | (0,1) | 0 sur 5 | toutes |
 | (0,0) | 0 sur 3 | toutes |
 
-Aucune réponse n'a été trouvée gagnante pour le second joueur. Les bords et les coins
-demandent plus de 30 min par réponse : la suite tourne sur un PC 16 cœurs avec
-`scripts\run_prove_openings.bat 240`, qui reprend là où ce fichier s'est arrêté.
+Aucune réponse n'a été trouvée gagnante pour le second joueur. Au-delà de 8 h par
+réponse, ajouter du temps ne suffit plus : il faudra une méthode de recherche plus
+efficace (proof-number search, table de transposition partagée, etc.).
 
 ## Bilan
 
-Premières cases prouvées gagnantes : 17 sur 49 ((3,3), les 4 de (2,3), les 4 de (2,2),
-les 8 de (1,2)).
+Premières cases prouvées gagnantes : **21 sur 49** ((3,3), les 4 de (2,3), les 4 de
+(2,2), les 4 de (1,3), les 8 de (1,2)), chacune avec un certificat vérifié.
 
 Conséquence : 4mation sur 7×7 est **résolu faiblement** — avec un jeu parfait, le
 premier joueur gagne.

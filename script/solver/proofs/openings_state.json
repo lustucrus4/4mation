@@ -37,9 +37,9 @@
    1,
    1
   ],
-  "budget_ms": 1800000,
-  "depth": 32,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 38,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -48,9 +48,9 @@
    1,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 31,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -59,9 +59,9 @@
    2,
    1
   ],
-  "budget_ms": 1800000,
-  "depth": 32,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 38,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -92,20 +92,20 @@
    1,
    2
   ],
-  "budget_ms": 1800000,
-  "depth": 31,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 28800009,
   "mate_in": null,
   "proven": "aucune preuve"
  },
  "0,2 0,3": {
   "best_move": [
    1,
-   3
+   4
   ],
-  "budget_ms": 1800000,
-  "depth": 32,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 38,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -114,53 +114,53 @@
    2,
    2
   ],
-  "budget_ms": 1800000,
-  "depth": 34,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 10274087,
+  "mate_in": 37,
+  "proven": "gain"
  },
  "0,2 1,2": {
   "best_move": [
    2,
-   3
+   2
   ],
-  "budget_ms": 1800000,
-  "depth": 33,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 40,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
  "0,2 1,3": {
   "best_move": [
-   0,
+   2,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 33,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 39,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
  "0,3 0,2": {
   "best_move": [
    1,
-   2
+   3
   ],
-  "budget_ms": 1800000,
-  "depth": 32,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 38,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
  "0,3 0,4": {
   "best_move": [
    1,
-   4
+   3
   ],
-  "budget_ms": 1800000,
-  "depth": 32,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 38,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -169,20 +169,20 @@
    2,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 34,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 40,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
  "0,3 1,3": {
   "best_move": [
-   1,
-   4
+   0,
+   2
   ],
-  "budget_ms": 1800000,
-  "depth": 32,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 39,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -191,9 +191,9 @@
    2,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 34,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 39,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -202,22 +202,22 @@
    0,
    1
   ],
-  "budget_ms": 1800000,
-  "depth": 33,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 10943989,
+  "mate_in": 37,
+  "proven": "gain"
  },
  "1,1 0,1": {
   "best_move": [
-   1,
-   0
+   0,
+   2
   ],
-  "budget_ms": 1800000,
-  "depth": 31,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 27196393,
+  "mate_in": 37,
+  "proven": "gain"
  },
  "1,1 0,2": {
   "best_move": [
@@ -232,25 +232,25 @@
  },
  "1,1 1,0": {
   "best_move": [
-   0,
-   1
+   2,
+   0
   ],
-  "budget_ms": 1800000,
-  "depth": 31,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 26595339,
+  "mate_in": 37,
+  "proven": "gain"
  },
  "1,1 1,2": {
   "best_move": [
    2,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 33,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 12189727,
+  "mate_in": 37,
+  "proven": "gain"
  },
  "1,1 2,0": {
   "best_move": [
@@ -268,20 +268,20 @@
    3,
    2
   ],
-  "budget_ms": 1800000,
-  "depth": 33,
-  "elapsed_ms": 1800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 10722038,
+  "mate_in": 37,
+  "proven": "gain"
  },
  "1,1 2,2": {
   "best_move": [
    2,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 36,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 41,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -444,11 +444,11 @@
    1,
    2
   ],
-  "budget_ms": 10800000,
-  "depth": 39,
-  "elapsed_ms": 10800000,
-  "mate_in": null,
-  "proven": "aucune preuve"
+  "budget_ms": 28800000,
+  "depth": 41,
+  "elapsed_ms": 21570428,
+  "mate_in": 41,
+  "proven": "gain"
  },
  "1,3 2,4": {
   "best_move": [
@@ -547,6 +547,182 @@
   "depth": 35,
   "elapsed_ms": 261358,
   "mate_in": 35,
+  "proven": "gain"
+ },
+ "2,3 1,2": {
+  "best_move": [
+   1,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 25,
+  "elapsed_ms": 19811,
+  "mate_in": 25,
+  "proven": "gain"
+ },
+ "2,3 1,3": {
+  "best_move": [
+   2,
+   4
+  ],
+  "budget_ms": 28800000,
+  "depth": 27,
+  "elapsed_ms": 30803,
+  "mate_in": 27,
+  "proven": "gain"
+ },
+ "2,3 1,4": {
+  "best_move": [
+   1,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 25,
+  "elapsed_ms": 20980,
+  "mate_in": 25,
+  "proven": "gain"
+ },
+ "2,3 2,2": {
+  "best_move": [
+   3,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 25,
+  "elapsed_ms": 7416,
+  "mate_in": 25,
+  "proven": "gain"
+ },
+ "2,3 2,4": {
+  "best_move": [
+   3,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 25,
+  "elapsed_ms": 7719,
+  "mate_in": 25,
+  "proven": "gain"
+ },
+ "2,3 3,2": {
+  "best_move": [
+   3,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 29,
+  "elapsed_ms": 63413,
+  "mate_in": 29,
+  "proven": "gain"
+ },
+ "2,3 3,3": {
+  "best_move": [
+   2,
+   2
+  ],
+  "budget_ms": 28800000,
+  "depth": 29,
+  "elapsed_ms": 34541,
+  "mate_in": 29,
+  "proven": "gain"
+ },
+ "2,3 3,4": {
+  "best_move": [
+   3,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 29,
+  "elapsed_ms": 53713,
+  "mate_in": 29,
+  "proven": "gain"
+ },
+ "3,3 2,2": {
+  "best_move": [
+   2,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 25,
+  "elapsed_ms": 4651,
+  "mate_in": 25,
+  "proven": "gain"
+ },
+ "3,3 2,3": {
+  "best_move": [
+   3,
+   2
+  ],
+  "budget_ms": 28800000,
+  "depth": 27,
+  "elapsed_ms": 19686,
+  "mate_in": 27,
+  "proven": "gain"
+ },
+ "3,3 2,4": {
+  "best_move": [
+   2,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 25,
+  "elapsed_ms": 4595,
+  "mate_in": 25,
+  "proven": "gain"
+ },
+ "3,3 3,2": {
+  "best_move": [
+   2,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 27,
+  "elapsed_ms": 12284,
+  "mate_in": 27,
+  "proven": "gain"
+ },
+ "3,3 3,4": {
+  "best_move": [
+   2,
+   3
+  ],
+  "budget_ms": 28800000,
+  "depth": 27,
+  "elapsed_ms": 12579,
+  "mate_in": 27,
+  "proven": "gain"
+ },
+ "3,3 4,2": {
+  "best_move": [
+   3,
+   2
+  ],
+  "budget_ms": 28800000,
+  "depth": 25,
+  "elapsed_ms": 4735,
+  "mate_in": 25,
+  "proven": "gain"
+ },
+ "3,3 4,3": {
+  "best_move": [
+   3,
+   2
+  ],
+  "budget_ms": 28800000,
+  "depth": 27,
+  "elapsed_ms": 13043,
+  "mate_in": 27,
+  "proven": "gain"
+ },
+ "3,3 4,4": {
+  "best_move": [
+   3,
+   4
+  ],
+  "budget_ms": 28800000,
+  "depth": 25,
+  "elapsed_ms": 4784,
+  "mate_in": 25,
   "proven": "gain"
  }
 }

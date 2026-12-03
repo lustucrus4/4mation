@@ -261,6 +261,62 @@ def verify(moves: Dict[str, Tuple[int, int]], root: GameState, attacker: int) ->
     return ok, len(memo), max_ply
 
 
+def verify_hold(moves: Dict[str, Tuple[int, int]], root: GameState, attacker: int) -> Tuple[bool, int, int]:
+    """Preuve de NON-PERTE du défenseur, avec les seules règles Python.
+
+    Aux positions du défenseur, le coup enregistré doit être légal ; aux positions
+    de l'attaquant, TOUS ses coups légaux sont suivis. Chaque branche doit finir
+    par une nulle (plateau plein) ou un alignement du défenseur. Une position sans
+    coup légal (cas que les règles ne tranchent pas) fait échouer la preuve.
+    """
+    defender = 3 - attacker
+    memo: Dict[str, bool] = {}
+    max_ply = 0
+
+    def rec(st: GameState, ply: int) -> bool:
+        nonlocal max_ply
+        max_ply = max(max_ply, ply)
+        k = key_of(st)
+        if k in memo:
+            return memo[k]
+        legal = legal_moves(st)
+        if not legal:
+            print(f"ÉCHEC : aucun coup légal en {k}")
+            memo[k] = False
+            return False
+        if st.current_player == defender:
+            mv = moves.get(k)
+            if mv is None or tuple(mv) not in legal:
+                print(f"ÉCHEC : pas de coup de défense valide enregistré en {k}")
+                memo[k] = False
+                return False
+            child = play(st, tuple(mv))
+            if child.is_terminal:
+                res = child.winner in (0, defender)
+                if not res:
+                    print(f"ÉCHEC : le coup {mv} en {k} perd")
+            else:
+                res = rec(child, ply + 1)
+        else:
+            res = True
+            for mv in legal:
+                child = play(st, mv)
+                if child.is_terminal:
+                    if child.winner == attacker:
+                        print(f"ÉCHEC : l'attaquant gagne par {mv} en {k}")
+                        res = False
+                        break
+                    continue  # nulle
+                if not rec(child, ply + 1):
+                    res = False
+                    break
+        memo[k] = res
+        return res
+
+    ok = rec(root, 0)
+    return ok, len(memo), max_ply
+
+
 # --------------------------------------------------------------------------- CLI
 
 
@@ -326,8 +382,14 @@ def main() -> int:
     root = start_state(opening)
     moves = {k: tuple(v) for k, v in data["moves"].items()}
     t0 = time.time()
-    ok, nodes, max_ply = verify(moves, root, int(data["attacker"]))
-    print(f"verify : {'OK, gain forcé prouvé' if ok else 'ÉCHEC'} — {nodes} positions "
+    goal = data.get("goal", "gain")
+    if goal == "nonperte":
+        ok, nodes, max_ply = verify_hold(moves, root, int(data["attacker"]))
+        what = f"OK, le joueur {3 - int(data['attacker'])} ne peut pas perdre (nulle ou gain)"
+    else:
+        ok, nodes, max_ply = verify(moves, root, int(data["attacker"]))
+        what = "OK, gain forcé prouvé"
+    print(f"verify : {what if ok else 'ÉCHEC'} — {nodes} positions "
           f"vérifiées, {max_ply} demi-coups au plus après l'ouverture, {time.time() - t0:.1f} s")
     return 0 if ok else 1
 

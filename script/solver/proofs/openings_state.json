@@ -4,20 +4,20 @@
    1,
    2
   ],
-  "budget_ms": 1800000,
-  "depth": 30,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 36,
+  "elapsed_ms": 28800002,
   "mate_in": null,
   "proven": "aucune preuve"
  },
  "0,0 1,0": {
   "best_move": [
    2,
-   0
+   1
   ],
-  "budget_ms": 1800000,
-  "depth": 31,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 28800001,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -26,9 +26,9 @@
    2,
    2
   ],
-  "budget_ms": 1800000,
-  "depth": 34,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 40,
+  "elapsed_ms": 28800000,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -70,9 +70,9 @@
    2,
    2
   ],
-  "budget_ms": 1800000,
-  "depth": 31,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 37,
+  "elapsed_ms": 28800009,
   "mate_in": null,
   "proven": "aucune preuve"
  },
@@ -81,9 +81,9 @@
    2,
    3
   ],
-  "budget_ms": 1800000,
-  "depth": 33,
-  "elapsed_ms": 1800000,
+  "budget_ms": 28800000,
+  "depth": 40,
+  "elapsed_ms": 28800004,
   "mate_in": null,
   "proven": "aucune preuve"
  },

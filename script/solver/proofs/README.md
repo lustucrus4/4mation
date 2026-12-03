@@ -40,31 +40,55 @@ ses coups légaux sont couverts implicitement (le vérificateur les énumère lu
 - Taille : 357 022 positions (1,4 Mo compressé). Construit en 5 h 31 sans tablebase, sur
   le PC (profondeur 80) ; la réponse la plus dure, (2,3), avait demandé 6 h de recherche.
 
-## Les autres premiers coups (en cours)
+## Les autres premiers coups : nulles prouvées (solveur df-pn)
 
-Recherches du 2026-12-02 et du 2026-12-03 (`scripts/prove_openings.py`, jusqu'à **8 h
-par réponse** du second joueur sur un PC 16 cœurs). Le détail est dans
-`openings_state.json`.
+Le 2026-12-03, le nouveau solveur `4mation-pns` (recherche par nombres de preuve,
+`script/solver_rust/src/pns.rs`) a tranché tous les premiers coups restants en
+quelques minutes chacun, là où l'alpha-bêta échouait après 8 h par réponse.
 
-| Premier coup | Réponses prouvées gagnantes pour le premier joueur | Réponses encore ouvertes (8 h sans preuve) |
-| --- | ---: | --- |
-| (1,1) | 7 sur 8 | (2,2) |
-| (0,2) | 1 sur 5 | (0,1) (0,3) (1,2) (1,3) |
-| (0,3) | 0 sur 5 | toutes |
-| (0,1) | 0 sur 5 | toutes |
-| (0,0) | 0 sur 3 | toutes |
+Une preuve de **non-perte** (`nonperte_*.json.gz`, but `"nonperte"`) montre qu'un
+joueur peut toujours obtenir au moins la nulle : à chacune de ses positions un coup
+enregistré, à chaque position adverse **tous** les coups suivis, et chaque branche
+finit par une nulle (plateau plein) ou par un alignement de ce joueur. Si les deux
+joueurs ont une preuve de non-perte, la position est une **nulle**.
 
-Aucune réponse n'a été trouvée gagnante pour le second joueur. Au-delà de 8 h par
-réponse, ajouter du temps ne suffit plus : il faudra une méthode de recherche plus
-efficace (proof-number search, table de transposition partagée, etc.).
+| Premier coup de X | Cases | Valeur avec jeu parfait | Certificats |
+| --- | ---: | --- | --- |
+| (1,1) | 4 | **nulle** (O tient par (2,2)) | `nonperte_11_O`, `nonperte_11_X` |
+| (0,2) | 8 | **nulle** | `nonperte_02_O`, `nonperte_02_X` |
+| (0,1) | 8 | **nulle** | `nonperte_01_O`, `nonperte_01_X` |
+| (0,0) | 4 | **nulle** | `nonperte_00_O`, `nonperte_00_X` |
+| (0,3) | 4 | X ne gagne pas ; O gagne **seulement si un joueur bloqué perd** | `nonperte_03_O` |
+
+### Le cas du joueur bloqué
+
+Les règles (`script/game/game_logic.py`) ne disent pas ce qui se passe quand le
+joueur au trait n'a **aucun** coup légal (toutes les cases voisines du dernier coup
+et de l'adversaire sont pleines, sans que le plateau le soit). Les deux
+vérificateurs refusent ces positions, donc tous les certificats ci-dessus valent
+quelle que soit la règle choisie.
+
+Seul (0,3) en dépend : si un joueur bloqué **perd** (convention du moteur Rust),
+O gagne contre (0,3) ; sinon, O ne peut pas forcer le gain.
 
 ## Bilan
 
-Premières cases prouvées gagnantes : **21 sur 49** ((3,3), les 4 de (2,3), les 4 de
-(2,2), les 4 de (1,3), les 8 de (1,2)), chacune avec un certificat vérifié.
+| Valeur du premier coup de X | Cases |
+| --- | ---: |
+| Gain forcé de X (certifié) | 21 : (3,3), (2,3)×4, (2,2)×4, (1,3)×4, (1,2)×8 |
+| Nulle (certifiée) | 24 : (1,1)×4, (0,2)×8, (0,1)×8, (0,0)×4 |
+| Selon la règle du joueur bloqué | 4 : (0,3)×4 |
 
 Conséquence : 4mation sur 7×7 est **résolu faiblement** — avec un jeu parfait, le
-premier joueur gagne.
+premier joueur gagne (en jouant au centre, ou sur l'une des 20 autres cases gagnantes).
+
+Reproduire, par exemple :
+
+```bash
+cd script/solver_rust && cargo build --release --bin 4mation-pns && cd ../..
+script/solver_rust/target/release/4mation-pns --opening "1,1" --attacker 1 --hold --out nonperte_11_O.json
+python scripts/prove_tree.py verify nonperte_11_O.json
+```
 
 ## Vérifier soi-même
 

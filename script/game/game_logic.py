@@ -166,6 +166,12 @@ class GameLogic:
         # Passer au joueur suivant
         if not state.is_terminal:
             state.current_player = (state.current_player % state.num_players) + 1
+            # Joueur bloqué : aucune case voisine du dernier coup ni d'un pion
+            # adverse n'est libre, alors que le plateau ne l'est pas. Comme le pat
+            # aux échecs, la partie est nulle (règle fixée le 2026-12-05).
+            if not state.get_valid_actions():
+                state.is_terminal = True
+                state.winner = 0
         
         return True
     

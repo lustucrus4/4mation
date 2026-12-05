@@ -110,6 +110,13 @@ struct Args {
 
     diag_layer: Option<usize>,
 
+    /// Règle du joueur bloqué (nulle) : réécrit les positions sans coup légal stockées
+    /// avec l'ancienne règle (défaite). Suivre de `--sweep-from 0 --repair`.
+
+    #[arg(long)]
+
+    fix_stuck: bool,
+
     /// Vérifie la base : recalcule chaque valeur depuis ses enfants et la compare
 
     #[arg(long)]
@@ -678,6 +685,16 @@ fn main() -> Result<()> {
     let db = LocalDb::open(&args.db)?;
 
 
+
+    if args.fix_stuck {
+
+        let (seen, stuck, fixed) = layer_sweep::fix_stuck(&db, 0..=49)?;
+
+        info!("Joueur bloqué : {seen} positions parcourues, {stuck} bloquées, {fixed} réécrites en nulle");
+
+        return Ok(());
+
+    }
 
     // Vérification : la valeur stockée de chaque position est-elle cohérente ?
     if args.verify {

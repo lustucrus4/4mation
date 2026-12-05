@@ -96,8 +96,9 @@ class RetrogradeSolver:
 
         moves = self._legal_moves(board, last_move, current_player)
         if not moves:
+            # Joueur bloqué : nulle (règle du 2026-12-05).
             h = HASHER.hash_key(board, current_player, last_move)
-            return SolvedPosition(h, RESULT_LOSS, 0.0, None, 0)
+            return SolvedPosition(h, RESULT_DRAW, 0.5, None, 0)
 
         return None
 

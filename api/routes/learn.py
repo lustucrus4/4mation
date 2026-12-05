@@ -36,7 +36,9 @@ LESSONS = [
                 "heading": "Frontière",
                 "body": "Après le premier coup, vous devez jouer sur une case adjacente au **dernier coup joué** "
                 "(8 directions). Si ces voisins sont tous occupés, les cases vides adjacentes à un pion "
-                "adverse deviennent jouables. Au premier coup, toute case est libre.",
+                "adverse deviennent jouables. Au premier coup, toute case est libre. "
+                "Si aucune case n'est jouable alors que le plateau n'est pas plein (cas très rare, "
+                "en toute fin de partie), la partie est **nulle**, comme le pat aux échecs.",
                 "diagram": diagrams.frontier_center(),
             },
             {

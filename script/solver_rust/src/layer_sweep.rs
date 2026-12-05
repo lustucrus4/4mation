@@ -431,3 +431,68 @@ fn render(board: &crate::game::Board) -> String {
     }
     s
 }
+
+/// Règle du 2026-12-05 : un joueur sans coup légal, plateau non plein, fait **nulle**.
+///
+/// La base a été construite quand ce cas comptait comme une défaite. Ce passage
+/// réécrit ces positions terminales en nulle. Il faut ensuite propager la correction
+/// vers les parents avec `--sweep-from 0 --repair`.
+///
+/// Rend (positions parcourues, positions bloquées trouvées, positions réécrites).
+pub fn fix_stuck(db: &LocalDb, layers: std::ops::RangeInclusive<usize>) -> Result<(u64, u64, u64)> {
+    use crate::game::{board_full, frontier_moves};
+    let mut seen = 0u64;
+    let mut stuck = 0u64;
+    let mut fixed = 0u64;
+    for layer in layers {
+        let mut cursor = String::new();
+        let mut layer_stuck = 0u64;
+        let mut layer_fixed = 0u64;
+        loop {
+            let page = db.load_layer_page(layer, &cursor, PAGE)?;
+            if page.is_empty() {
+                break;
+            }
+            cursor = page.last().map(|p| p.0.clone()).unwrap_or(cursor);
+            seen += page.len() as u64;
+            let found: Vec<(bool, SolvedRow)> = page
+                .par_iter()
+                .filter_map(|(hash, board, player, last_move, stored)| {
+                    if board_full(board) || crate::game::check_winner(board).is_some() {
+                        return None;
+                    }
+                    if !frontier_moves(board, *last_move, *player).is_empty() {
+                        return None;
+                    }
+                    let needs = !stored.starts_with('D');
+                    Some((
+                        needs,
+                        SolvedRow {
+                            hash: hash.clone(),
+                            board_blob: board_to_blob(board),
+                            player: *player,
+                            last_move: *last_move,
+                            result: crate::solver::RESULT_DRAW,
+                            win_rate: 0.5,
+                            best_move: None,
+                            depth_remaining: 0,
+                            empty_cells: empty_cells(board) as i32,
+                        },
+                    ))
+                })
+                .collect();
+            layer_stuck += found.len() as u64;
+            let rows: Vec<SolvedRow> = found.into_iter().filter(|(n, _)| *n).map(|(_, r)| r).collect();
+            layer_fixed += rows.len() as u64;
+            for chunk in rows.chunks(INSERT_CHUNK) {
+                db.bulk_insert_positions(chunk)?;
+            }
+        }
+        if layer_stuck > 0 {
+            tracing::info!("Couche {layer} : {layer_stuck} positions bloquées, {layer_fixed} réécrites en nulle");
+        }
+        stuck += layer_stuck;
+        fixed += layer_fixed;
+    }
+    Ok((seen, stuck, fixed))
+}

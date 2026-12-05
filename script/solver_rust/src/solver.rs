@@ -257,6 +257,13 @@ pub fn resolve_via_children(
         }
         let opponent = 3 - player;
         let nb = apply_move(board, mv, player);
+        // Enfant terminal sans recherche : plateau plein, ou adversaire bloqué (aucun
+        // coup légal) — nulle dans les deux cas (règle du 2026-12-05). On ne se fie pas
+        // à la base : elle a pu stocker ces positions avec l'ancienne règle.
+        if board_full(&nb) || frontier_moves(&nb, Some(mv), opponent).is_empty() {
+            child_results.push((mv, RESULT_DRAW, 0));
+            continue;
+        }
         match oracle.lookup(&nb, opponent, Some(mv)) {
             Some(cv) => {
                 if cv.result == RESULT_LOSS {

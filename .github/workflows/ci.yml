@@ -26,6 +26,8 @@ jobs:
         run: python -c "import api.app"
       - name: Leçons
         run: python script/test_lessons.py
+      - name: Règle du joueur bloqué
+        run: python script/test_regle_blocage.py
       - name: Minimax
         run: python script/test_optimized_minimax.py
       - name: MCTS

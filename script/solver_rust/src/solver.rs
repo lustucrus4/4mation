@@ -97,9 +97,10 @@ fn terminal_position(
         });
     }
     if frontier_moves(board, last_move, current_player).is_empty() {
+        // Joueur bloqué : nulle (règle du 2026-12-05).
         return Some(SolvedPosition {
-            result: RESULT_LOSS,
-            win_rate: 0.0,
+            result: RESULT_DRAW,
+            win_rate: 0.5,
             best_move: None,
             depth_remaining: 0,
         });

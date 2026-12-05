@@ -542,8 +542,8 @@ impl Engine {
         let opp = if side == 1 { p2 } else { p1 };
         let mask = move_mask(p1, p2, side, last);
         if mask == 0 {
-            // Aucun coup jouable : le joueur au trait perd, comme dans le solveur.
-            return (None, -(WIN), Vec::new());
+            // Aucun coup jouable (plateau non plein) : partie nulle, comme le pat.
+            return (None, 0, Vec::new());
         }
         let mut buf: MoveBuf = collect_moves(mask);
         sort_moves(&mut buf, my, opp);
@@ -638,7 +638,7 @@ impl Engine {
         }
         let mask = move_mask(p1, p2, side, last);
         if mask == 0 {
-            return -(WIN - ply);
+            return 0; // joueur bloqué : nulle
         }
 
         if let Some(pr) = &self.probe {
@@ -765,7 +765,7 @@ mod tests {
         }
         let mask = move_mask(p1, p2, side, last);
         if mask == 0 {
-            return -(WIN - ply);
+            return 0; // joueur bloqué : nulle
         }
         if depth <= 0 {
             return evaluate(p1, p2, side, last);

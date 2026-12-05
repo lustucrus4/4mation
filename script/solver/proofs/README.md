@@ -55,32 +55,33 @@ joueurs ont une preuve de non-perte, la position est une **nulle**.
 | Premier coup de X | Cases | Valeur avec jeu parfait | Certificats |
 | --- | ---: | --- | --- |
 | (1,1) | 4 | **nulle** (O tient par (2,2)) | `nonperte_11_O`, `nonperte_11_X` |
+| (0,3) | 4 | **nulle** | `nonperte_03_O`, `nonperte_03_X` |
 | (0,2) | 8 | **nulle** | `nonperte_02_O`, `nonperte_02_X` |
 | (0,1) | 8 | **nulle** | `nonperte_01_O`, `nonperte_01_X` |
 | (0,0) | 4 | **nulle** | `nonperte_00_O`, `nonperte_00_X` |
-| (0,3) | 4 | X ne gagne pas ; O gagne **seulement si un joueur bloqué perd** | `nonperte_03_O` |
 
-### Le cas du joueur bloqué
+### Le joueur bloqué
 
-Les règles (`script/game/game_logic.py`) ne disent pas ce qui se passe quand le
-joueur au trait n'a **aucun** coup légal (toutes les cases voisines du dernier coup
-et de l'adversaire sont pleines, sans que le plateau le soit). Les deux
-vérificateurs refusent ces positions, donc tous les certificats ci-dessus valent
-quelle que soit la règle choisie.
+Il arrive, très rarement et seulement en toute fin de partie, que le joueur au trait
+n'ait **aucun** coup légal alors que le plateau n'est pas plein : toutes les cases
+voisines du dernier coup sont prises, et les cases vides restantes ne touchent aucun
+pion adverse. Depuis le 2026-12-05, la règle est que **la partie est nulle**, comme le
+pat aux échecs (`script/game/game_logic.py`, `script/test_regle_blocage.py`). Le
+moteur et les solveurs Rust appliquent la même règle.
 
-Seul (0,3) en dépend : si un joueur bloqué **perd** (convention du moteur Rust),
-O gagne contre (0,3) ; sinon, O ne peut pas forcer le gain.
+Seul (0,3) en dépendait : si le joueur bloqué perdait, O gagnerait contre (0,3).
+Tous les certificats ont été revérifiés avec la règle de la nulle.
 
 ## Bilan
 
 | Valeur du premier coup de X | Cases |
 | --- | ---: |
 | Gain forcé de X (certifié) | 21 : (3,3), (2,3)×4, (2,2)×4, (1,3)×4, (1,2)×8 |
-| Nulle (certifiée) | 24 : (1,1)×4, (0,2)×8, (0,1)×8, (0,0)×4 |
-| Selon la règle du joueur bloqué | 4 : (0,3)×4 |
+| Nulle (certifiée) | 28 : (1,1)×4, (0,3)×4, (0,2)×8, (0,1)×8, (0,0)×4 |
 
 Conséquence : 4mation sur 7×7 est **résolu faiblement** — avec un jeu parfait, le
 premier joueur gagne (en jouant au centre, ou sur l'une des 20 autres cases gagnantes).
+Les 49 premiers coups ont chacun une valeur prouvée.
 
 Reproduire, par exemple :
 

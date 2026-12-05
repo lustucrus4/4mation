@@ -31,8 +31,8 @@ struct Args {
     /// Paramètre ε du seuil 1 + ε.
     #[arg(long, default_value_t = 0.25)]
     eps: f64,
-    /// Position sans coup légal : defender-ok (prudent pour un gain, défaut),
-    /// mover-loses (convention du moteur), defender-fails (prudent pour une non-perte).
+    /// Position sans coup légal : draw (règle du jeu, défaut), ou, pour étudier
+    /// une autre règle, mover-loses ou defender-fails.
     #[arg(long, default_value = "auto")]
     stuck: String,
     /// Joueur dont on cherche le gain (par défaut : l'auteur du dernier coup).
@@ -61,8 +61,7 @@ fn main() {
     let t0 = Instant::now();
     let mut p = Pns::new(attacker, a.tt_mb, a.eps, a.time_s);
     p.stuck = match a.stuck.as_str() {
-        "auto" => if a.hold { Stuck::DefenderFails } else { Stuck::DefenderOk },
-        "defender-ok" => Stuck::DefenderOk,
+        "auto" | "draw" => Stuck::Draw,
         "mover-loses" => Stuck::MoverLoses,
         "defender-fails" => Stuck::DefenderFails,
         o => panic!("--stuck inconnu : {o}"),

@@ -619,8 +619,9 @@ fn wdl(ctrl: &Ctrl, tt: &Tt, p1: u64, p2: u64, side: u8, last: u8, depth: i16, s
 
     let mask = move_mask(p1, p2, side, last);
     if mask == 0 {
-        tt.store(key, -1);
-        return -1;
+        // Joueur bloqué : nulle.
+        tt.store(key, 0);
+        return 0;
     }
     if depth <= 0 {
         return UNKNOWN;

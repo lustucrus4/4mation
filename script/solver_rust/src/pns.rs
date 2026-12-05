@@ -108,11 +108,12 @@ fn immediate_win(n: &Pos) -> Option<u8> {
     None
 }
 
-/// Convention pour un joueur au trait sans aucun coup légal (cas non prévu par
-/// les règles Python, donc refusé par les deux vérificateurs).
+/// Valeur d'une position où le joueur au trait n'a aucun coup légal.
+/// La règle du jeu est `Draw` (comme le pat) ; les deux autres variantes ne
+/// servent qu'à étudier l'effet d'une autre règle.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Stuck {
-    DefenderOk,
+    Draw,
     MoverLoses,
     DefenderFails,
 }
@@ -139,7 +140,7 @@ pub struct Pns {
     t0: Instant,
     progress_every: u64,
     root: Option<Pos>,
-    /// Que vaut une position sans coup légal ? Les règles Python ne le disent pas.
+    /// Valeur d'une position sans coup légal (règle du jeu : nulle).
     pub stuck: Stuck,
 }
 
@@ -162,7 +163,7 @@ impl Pns {
             t0: Instant::now(),
             progress_every: 1 << 21,
             root: None,
-            stuck: Stuck::DefenderOk,
+            stuck: Stuck::Draw,
         }
     }
 
@@ -203,11 +204,9 @@ impl Pns {
         }
         let mask = n.moves();
         if mask == 0 {
-            // Aucun coup légal. Les règles Python ne savent pas conclure : on ne
-            // compte pas cette branche comme gagnée pour l'attaquant.
+            // Aucun coup légal, plateau non plein : nulle (règle du 2026-12-05).
             return Some(match self.stuck {
-                // Prudent pour une preuve de gain : l'attaquant n'y gagne jamais.
-                Stuck::DefenderOk => if defender { (0, INF) } else { (INF, 0) },
+                Stuck::Draw => if defender { (0, INF) } else { (INF, 0) },
                 // Convention du moteur Rust : le joueur bloqué perd.
                 Stuck::MoverLoses => (INF, 0),
                 // Prudent pour une preuve de non-perte : le défenseur y échoue toujours.
@@ -491,7 +490,8 @@ impl Pns {
                         break;
                     }
                     if c.moves() == 0 {
-                        continue; // attaquant bloqué : cas refusé par le vérificateur
+                        chosen = Some(buf.m[i]); // attaquant bloqué : nulle
+                        break;
                     }
                     let (_, delta) = self.lookup(&c);
                     if delta == 0 {
@@ -508,8 +508,8 @@ impl Pns {
                 let Some(mv) = chosen else { return false };
                 moves.insert(n.py_key(), (mv / 7, mv % 7));
                 let c = n.play(mv);
-                if (c.p1 | c.p2).count_ones() as usize == CELLS {
-                    return true;
+                if (c.p1 | c.p2).count_ones() as usize == CELLS || c.moves() == 0 {
+                    return true; // nulle
                 }
                 return self.extract_hold(&c, moves, seen);
             }
@@ -517,7 +517,7 @@ impl Pns {
         } else {
             let mask = n.moves();
             if mask == 0 {
-                return false;
+                return true; // attaquant bloqué : nulle
             }
             let mut b = mask;
             while b != 0 {
@@ -531,7 +531,7 @@ impl Pns {
                     continue; // nulle
                 }
                 if c.moves() == 0 {
-                    return false;
+                    continue; // défenseur bloqué : nulle
                 }
                 if self.proven_for_mover(&c) != Some(true) {
                     return false;

@@ -16,7 +16,7 @@ import numpy as np
 N = 7
 SCRIPT_DIR = Path(__file__).resolve().parent.parent
 if str(SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPT_DIR))
+    sys.path.append(str(SCRIPT_DIR))  # en fin : les modules de brain/ restent prioritaires
 
 DEFAULT_DB = SCRIPT_DIR / "solver" / "data" / "tablebase_regle_nulle.db"
 DATA_DIR = Path(__file__).resolve().parent / "data"

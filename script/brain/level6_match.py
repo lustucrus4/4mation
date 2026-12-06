@@ -1,0 +1,139 @@
+"""
+Match du cerveau contre le bot niveau 6 « Impossible » du site, lancé EN LOCAL
+(moteur Rust 4mation-engine + tablebase.db d'origine, ouverte en lecture seule).
+Aucun appel au site en production.
+
+Ouvertures variées : le 1er coup est tiré parmi les 49 cases (imposé aux deux), puis
+chacun joue. Chaque ouverture est jouée deux fois : le cerveau prend X puis O.
+
+  python level6_match.py --ck champions/gen_005.pt --games 100 --sims 400 --out results/level6_gen_005.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from common import DEFAULT_DB, SCRIPT_DIR, is_win, legal_mask
+from mcts import Evaluator, TablebaseOracle, choose, make_root, run_search
+from model import load_checkpoint
+
+REPO = SCRIPT_DIR.parent
+if str(REPO) not in sys.path:
+    sys.path.append(str(REPO))
+
+
+def _ro_connect(path):
+    p = Path(path).resolve().as_posix()
+    conn = sqlite3.connect(f"file:{p}?mode=ro", uri=True, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=10000")
+    conn.execute("PRAGMA query_only=1")
+    return conn
+
+
+def load_level6():
+    # La consultation de la base du site appelle init_db()/connect() en écriture :
+    # on les remplace AVANT tout usage par une ouverture en lecture seule.
+    import api.services.tablebase_lookup as tl
+
+    tl.init_db = lambda *_a, **_k: None
+    tl.connect = _ro_connect
+    from api.services.bot_registry import BotRegistry
+    from api.services.engine_client import get_engine_client
+
+    if not get_engine_client().is_available():
+        raise SystemExit("Moteur Rust 4mation-engine introuvable : compiler script/solver_rust d'abord.")
+    return BotRegistry()
+
+
+def play_one(registry, ev, oracle, first, brain_is_x, sims, rng):
+    from game.game_engine import GameEngine
+
+    eng = GameEngine()
+    eng.reset()
+    board = np.zeros((7, 7), dtype=np.int8)
+    player, lm = 1, None
+    moves = []
+
+    def apply(mv):
+        nonlocal player, lm
+        r, c = divmod(mv, 7)
+        _, ok, _ = eng.step((r, c))
+        if not ok:
+            raise RuntimeError(f"coup refusé par GameEngine : {(r, c)}")
+        board[r, c] = player
+        moves.append(mv)
+        if is_win(board, r, c):
+            return player
+        lm = (r, c)
+        player = 3 - player
+        if not (board == 0).any() or not legal_mask(board, player, lm).any():
+            return 0  # règle : pas de coup légal = nulle
+        return None
+
+    winner = apply(int(first))
+    while winner is None:
+        brain_turn = (player == 1) == brain_is_x
+        if brain_turn:
+            root = make_root(board, player, lm, oracle, use_oracle=False)
+            run_search([root], sims, [ev], oracle)
+            mv = choose(root, 0.0, rng)
+        else:
+            m = registry.choose_move("level_6", eng)
+            if m is None:
+                winner = 0
+                break
+            mv = int(m[0]) * 7 + int(m[1])
+        winner = apply(mv)
+    brain_player = 1 if brain_is_x else 2
+    outcome = "nulle" if winner == 0 else ("victoire" if winner == brain_player else "defaite")
+    return {"premier_coup": int(first), "cerveau": "X" if brain_is_x else "O", "resultat": outcome,
+            "coups": len(moves), "partie": moves}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ck", required=True)
+    ap.add_argument("--games", type=int, default=100)
+    ap.add_argument("--sims", type=int, default=400)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--seed", type=int, default=0)
+    a = ap.parse_args()
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    ev = Evaluator(load_checkpoint(a.ck, dev), dev)
+    oracle = TablebaseOracle(DEFAULT_DB)
+    registry = load_level6()
+    rng = np.random.default_rng(a.seed)
+    firsts = rng.permutation(np.tile(np.arange(49), 3))[: max(1, a.games // 2)]
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    games = []
+    t0 = time.time()
+    for k, first in enumerate(firsts):
+        for brain_is_x in (True, False):
+            games.append(play_one(registry, ev, oracle, first, brain_is_x, a.sims, rng))
+            summary = {"checkpoint": a.ck, "parties": len(games), "en_cours": True,
+                       "secondes": round(time.time() - t0)}
+            for side in ("X", "O"):
+                g = [x for x in games if x["cerveau"] == side]
+                summary[f"cerveau_{side}"] = {r: sum(x["resultat"] == r for x in g)
+                                              for r in ("victoire", "nulle", "defaite")}
+            summary["score_cerveau"] = round(
+                sum(1 if x["resultat"] == "victoire" else 0.5 if x["resultat"] == "nulle" else 0 for x in games)
+                / len(games), 4)
+            out.write_text(json.dumps({**summary, "detail": games}, indent=1, ensure_ascii=False), encoding="utf-8")
+    summary["en_cours"] = False
+    out.write_text(json.dumps({**summary, "detail": games}, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps(summary, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

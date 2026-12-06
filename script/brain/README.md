@@ -69,3 +69,19 @@ qui écrit dedans.
 
 - Les données ne couvrent que les fins de partie (1 à 10 cases vides) et le livre
   d'ouverture prouvé : le milieu de partie viendra de l'auto-jeu.
+
+## Premier essai (6 décembre 2026)
+
+RTX 5070 Laptop, 15 min, 1,95 M positions d'entraînement (30 passages), 508 000
+paramètres. Mesuré sur 39 543 positions de test jamais vues :
+
+- résultat (gain/nulle/perte) juste : **99,6 %** (100 % à 1-4 cases vides, ~99 % à 8-10) ;
+  livre d'ouverture prouvé : 99,8 % ;
+- coup identique au `best_move` de la base : 85,4 % ; mais **coup juste** (garde la
+  valeur exacte, vérifié dans la base) : 99,97 % sur les gains, 99,7 % sur les nulles ;
+- calibrage : écart moyen 0,08 point (ECE 0,0008) ; Brier sur le score attendu
+  0,0028 aux couches 8-10 (le moteur actuel annonce 0,0139 dans `engine_scale.json`,
+  mesuré sur 91 autres positions : ordre de grandeur seulement).
+
+Réserve : tout cela porte sur des fins de partie et le livre prouvé ; en milieu de
+partie le réseau n'a encore rien vu.

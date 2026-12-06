@@ -287,6 +287,87 @@ fn fill_children(
     Some(())
 }
 
+/// Comble les trous *sous* les positions déjà en base, sans en ajouter au-dessus : pour
+/// chaque ligne des couches demandées dont un enfant manque, les enfants absents sont
+/// résolus récursivement (`fill_children`). La ligne est ensuite revérifiée et réécrite
+/// si sa valeur stockée contredit ses enfants. Après ce passage, `--verify` sur ces
+/// couches ne doit plus trouver d'indécidables.
+pub fn close_holes(db: &LocalDb, layers: std::ops::RangeInclusive<usize>, table: &ResultTable) -> Result<()> {
+    for layer in layers {
+        let start = Instant::now();
+        let mut cursor = String::new();
+        let rows_seen = AtomicU64::new(0);
+        let holed = AtomicU64::new(0);
+        let still = AtomicU64::new(0);
+        let rewritten = AtomicU64::new(0);
+        let mut added = 0u64;
+        let source = db.count_at_layer(layer).unwrap_or(-1);
+        loop {
+            let page = db.load_layer_page(layer, &cursor, PAGE)?;
+            if page.is_empty() {
+                break;
+            }
+            cursor = page.last().map(|p| p.0.clone()).unwrap_or(cursor);
+            let extra: Mutex<Vec<SolvedRow>> = Mutex::new(Vec::new());
+            let fixes: Vec<SolvedRow> = page
+                .par_iter()
+                .filter_map(|(hash, board, player, last_move, stored)| {
+                    rows_seen.fetch_add(1, Ordering::Relaxed);
+                    let (cb, cp, clm) = crate::symmetry::canonical_position(board, *player, *last_move);
+                    if resolve_via_children(&cb, cp, clm, table).is_some() {
+                        return None;
+                    }
+                    holed.fetch_add(1, Ordering::Relaxed);
+                    fill_children(&cb, cp, clm, table, &extra);
+                    let Some(solved) = resolve_via_children(&cb, cp, clm, table) else {
+                        still.fetch_add(1, Ordering::Relaxed);
+                        return None;
+                    };
+                    if stored.chars().next() == Some(solved.result) {
+                        return None;
+                    }
+                    rewritten.fetch_add(1, Ordering::Relaxed);
+                    table.insert_position(&cb, cp, clm, solved.result, solved.depth_remaining);
+                    Some(SolvedRow {
+                        hash: hash.clone(),
+                        board_blob: board_to_blob(&cb),
+                        player: cp,
+                        last_move: clm,
+                        result: solved.result,
+                        win_rate: solved.win_rate,
+                        best_move: solved.best_move,
+                        depth_remaining: solved.depth_remaining,
+                        empty_cells: empty_cells(&cb) as i32,
+                    })
+                })
+                .collect();
+            let extra = extra.into_inner().unwrap_or_default();
+            added += extra.len() as u64;
+            for chunk in extra.chunks(INSERT_CHUNK).chain(fixes.chunks(INSERT_CHUNK)) {
+                db.bulk_insert_positions(chunk)?;
+            }
+            tracing::info!(
+                "Trous couche {layer} — {}/{} lignes, {} trouées, {} positions ajoutées, {} réécrites, {} encore trouées",
+                rows_seen.load(Ordering::Relaxed),
+                source,
+                holed.load(Ordering::Relaxed),
+                added,
+                rewritten.load(Ordering::Relaxed),
+                still.load(Ordering::Relaxed)
+            );
+        }
+        tracing::info!(
+            "Couche {layer} rebouchée : {} lignes trouées, {} positions ajoutées, {} réécrites, {} encore trouées, en {:.0}s",
+            holed.load(Ordering::Relaxed),
+            added,
+            rewritten.load(Ordering::Relaxed),
+            still.load(Ordering::Relaxed),
+            start.elapsed().as_secs_f64()
+        );
+    }
+    Ok(())
+}
+
 /// Diagnostic : parcourt *toute* la couche et classe les parents irrésolubles en deux
 /// familles, car elles n'ont pas la même gravité :
 ///   - « alias fantôme » : le plateau du parent est résoluble sous un autre dernier coup,

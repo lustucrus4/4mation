@@ -105,6 +105,13 @@ struct Args {
 
     fill: bool,
 
+    /// Rebouchage : comble les enfants absents des positions déjà en base, couches
+    /// `--sweep-from` à `--sweep-to`, sans ajouter de positions au-dessus
+
+    #[arg(long)]
+
+    close_holes: bool,
+
     /// Chemin vers tablebase.db
 
     #[arg(long, default_value = DEFAULT_DB)]
@@ -725,6 +732,14 @@ fn main() -> Result<()> {
 
         return layer_sweep::diagnose(&db, layer, 5);
 
+    }
+
+    // Mode rebouchage : comble sous les positions existantes puis s'arrête.
+    if args.close_holes {
+        let from = args.sweep_from.unwrap_or(1);
+        let table = ResultTable::load_from_db(&db)?;
+        info!("Table de résultats chargée : {} positions", table.len());
+        return layer_sweep::close_holes(&db, from..=args.sweep_to, &table);
     }
 
     // Mode balayage : comble les couches trouées puis s'arrête.

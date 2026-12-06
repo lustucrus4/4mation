@@ -33,10 +33,12 @@ PY = sys.executable
 
 FULL = dict(workers=3, games_per_iter=1536, batch=128, sims=200, window=600_000, steps=4000,
             arena_games=200, arena_sims=200, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
-            l6_every_gen=5, l6_every_hours=3.0, l6_games=100, l6_sims=400, n_juste=3000, iters=0)
+            l6_every_gen=5, l6_every_hours=3.0, l6_games=100, l6_sims=400, n_juste=3000, iters=0,
+            solver_leaf=10, solver_root=14)
 TEST = dict(workers=2, games_per_iter=32, batch=16, sims=50, window=600_000, steps=300,
             arena_games=20, arena_sims=50, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
-            l6_every_gen=1, l6_every_hours=0.0, l6_games=2, l6_sims=50, n_juste=500, iters=1)
+            l6_every_gen=1, l6_every_hours=0.0, l6_games=2, l6_sims=50, n_juste=500, iters=1,
+            solver_leaf=10, solver_root=14)
 
 
 class Loop:
@@ -115,7 +117,8 @@ class Loop:
             procs.append(subprocess.Popen(
                 [PY, str(HERE / "selfplay.py"), "--ck", str(self.champion_ck()), "--games", str(per),
                  "--batch", str(c["batch"]), "--sims", str(c["sims"]), "--out", str(out),
-                 "--tag", f"w{w}", "--seed", str(it * 1000 + w)],
+                 "--tag", f"w{w}", "--seed", str(it * 1000 + w),
+                 "--solver-leaf", str(c.get("solver_leaf", 0)), "--solver-root", str(c.get("solver_root", 0))],
                 cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT))
         while any(p.poll() is None for p in procs):
             self.check_level6()
@@ -147,7 +150,8 @@ class Loop:
         ev_b = Evaluator(load_checkpoint(champ, self.dev), self.dev)
         rng = np.random.default_rng(self.state["iteration"])
         return play_match(ev_a, ev_b, self.cfg["arena_games"], self.cfg["arena_sims"],
-                          TablebaseOracle(DEFAULT_DB), rng)
+                          TablebaseOracle(DEFAULT_DB, solver_leaf_max=self.cfg.get("solver_leaf", 0),
+                                          solver_root_max=self.cfg.get("solver_root", 0)), rng)
 
     # ------------------------------------------------------------ niveau 6 (arrière-plan)
     def check_level6(self):
@@ -178,7 +182,8 @@ class Loop:
         lf = open(self.root / "results" / f"level6_gen_{g:03d}.log", "a", encoding="utf-8")
         self.l6_proc = subprocess.Popen(
             [PY, str(HERE / "level6_match.py"), "--ck", str(self.champion_ck()), "--games", str(self.cfg["l6_games"]),
-             "--sims", str(self.cfg["l6_sims"]), "--out", self._l6_out, "--seed", str(g)],
+             "--sims", str(self.cfg["l6_sims"]), "--out", self._l6_out, "--seed", str(g),
+             "--solver-leaf", str(self.cfg.get("solver_leaf", 0)), "--solver-root", str(self.cfg.get("solver_root", 0))],
             cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT)
         st["dernier_l6_gen"] = g
         st["dernier_l6_temps"] = time.time()

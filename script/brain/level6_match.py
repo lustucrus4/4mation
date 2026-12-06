@@ -106,10 +106,12 @@ def main():
     ap.add_argument("--sims", type=int, default=400)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--solver-leaf", type=int, default=0)
+    ap.add_argument("--solver-root", type=int, default=0)
     a = ap.parse_args()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     ev = Evaluator(load_checkpoint(a.ck, dev), dev)
-    oracle = TablebaseOracle(DEFAULT_DB)
+    oracle = TablebaseOracle(DEFAULT_DB, solver_leaf_max=a.solver_leaf, solver_root_max=a.solver_root)
     registry = load_level6()
     rng = np.random.default_rng(a.seed)
     firsts = rng.permutation(np.tile(np.arange(49), 3))[: max(1, a.games // 2)]

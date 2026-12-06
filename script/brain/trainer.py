@@ -48,8 +48,8 @@ def tablebase_data(device):
 
 
 def train_challenger(champion_ck, selfplay_files, out_ck, *, steps=4000, bs=1024, lr=5e-4,
-                     tb_fraction=0.5, window=600_000, device=None, log=print,
-                     sp_epochs=4.0, min_steps=500):
+                     tb_fraction=0.7, window=600_000, device=None, log=print,
+                     sp_epochs=4.0, min_steps=1000):
     dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
     ck = torch.load(champion_ck, map_location=dev, weights_only=False)
     net = BrainNet(**ck["config"]).to(dev)

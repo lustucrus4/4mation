@@ -51,14 +51,35 @@ class TablebaseOracle:
 
     VAL = {"W": 1.0, "D": 0.0, "L": -1.0}
 
-    def __init__(self, db_path, max_empty: int = 12, cache_size: int = 2_000_000):
+    def __init__(self, db_path, max_empty: int = 12, cache_size: int = 2_000_000,
+                 solver_leaf_max: int = 0, solver_root_max: int = 0):
+        """solver_leaf_max / solver_root_max : au-delà de la base, résoudre exactement
+        (endgame.py) les feuilles / la racine ayant au plus ce nombre de cases vides.
+        0 = solveur désactivé (base seule)."""
         self.conn = open_ro(db_path) if db_path else None
         self.max_empty = max_empty
+        self.solver_leaf_max = solver_leaf_max
+        self.solver_root_max = solver_root_max
+        self.solver = None
+        if solver_leaf_max or solver_root_max:
+            from endgame import EndgameSolver
+
+            self.solver = EndgameSolver()
+        self.solved = 0
         self.cache: OrderedDict[str, float | None] = OrderedDict()
         self.cache_size = cache_size
         self.hits = self.misses = 0
 
-    def value(self, board, player, last_move, empty):
+    def value(self, board, player, last_move, empty, root=False):
+        v = self._db_value(board, player, last_move, empty)
+        if v is None and self.solver is not None:
+            lim = self.solver_root_max if root else self.solver_leaf_max
+            if empty <= lim:
+                v = float(self.solver.solve_board(board, player, last_move)[0])
+                self.solved += 1
+        return v
+
+    def _db_value(self, board, player, last_move, empty):
         if self.conn is None or empty > self.max_empty:
             return None
         h = canonical_hash(board, player, last_move)
@@ -152,7 +173,7 @@ def make_root(board, player, lm, oracle=None, use_oracle=False) -> Node:
         node.terminal, node.value = True, 0.0
         return node
     if use_oracle and oracle is not None:
-        v = oracle.value(board, player, lm, empty)
+        v = oracle.value(board, player, lm, empty, root=True)
         if v is not None:
             node.terminal, node.value = True, v
             return node
@@ -278,4 +299,10 @@ def advance(root: Node, move: int, oracle) -> Node:
     child = root.children[i] if (root.children is not None and i >= 0) else None
     if child is None:
         child = make_child(root, move, oracle)
+    # la position réellement jouée peut être résolue plus loin que les feuilles
+    if (not child.terminal and oracle is not None and oracle.solver is not None
+            and child.empty <= oracle.solver_root_max):
+        v = oracle.value(child.board, child.player, child.lm, child.empty, root=True)
+        if v is not None:
+            child.terminal, child.value = True, v
     return child

@@ -144,12 +144,14 @@ def main():
     ap.add_argument("--tag", default="w0")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--db", default=str(DEFAULT_DB))
+    ap.add_argument("--solver-leaf", type=int, default=0, help="résolution exacte des feuilles <= N cases vides (0 = non)")
+    ap.add_argument("--solver-root", type=int, default=0, help="résolution exacte de la position jouée <= N cases vides (0 = non)")
     a = ap.parse_args()
 
     torch.set_num_threads(1)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     ev = Evaluator(load_checkpoint(a.ck, dev), dev)
-    oracle = TablebaseOracle(a.db)
+    oracle = TablebaseOracle(a.db, solver_leaf_max=a.solver_leaf, solver_root_max=a.solver_root)
     rng = np.random.default_rng(a.seed)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -175,7 +177,7 @@ def main():
         part += 1
         print(json.dumps({"lot": part, "parties": n, "positions": 0 if arr is None else len(arr["value"]),
                           "resultats": res, "secondes": round(time.time() - t0, 1),
-                          "tb_hits": oracle.hits, "tb_miss": oracle.misses}), flush=True)
+                          "tb_hits": oracle.hits, "tb_miss": oracle.misses, "resolues": oracle.solved}), flush=True)
 
 
 if __name__ == "__main__":

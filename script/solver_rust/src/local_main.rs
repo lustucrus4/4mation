@@ -98,6 +98,13 @@ struct Args {
 
     repair: bool,
 
+    /// Comblement : quand un parent a des enfants absents, les résoudre récursivement
+    /// (puis le parent) au lieu de l'ignorer. À combiner avec `--sweep-from`.
+
+    #[arg(long)]
+
+    fill: bool,
+
     /// Chemin vers tablebase.db
 
     #[arg(long, default_value = DEFAULT_DB)]
@@ -729,11 +736,11 @@ fn main() -> Result<()> {
 
         for layer in from..args.sweep_to {
 
-            let stats = layer_sweep::sweep_layer(&db, layer, &table, args.repair)?;
+            let stats = layer_sweep::sweep_layer(&db, layer, &table, args.repair, args.fill)?;
 
             info!(
 
-                "Couche {} complétée : {} positions en {:.0}s ({:.0}/s), {} connues, {} réparées, {} inconnues",
+                "Couche {} complétée : {} positions en {:.0}s ({:.0}/s), {} connues, {} réparées, {} comblées, {} inconnues",
 
                 layer + 1,
 
@@ -746,6 +753,8 @@ fn main() -> Result<()> {
                 stats.known,
 
                 stats.repaired,
+
+                stats.filled,
 
                 stats.incomplete
 

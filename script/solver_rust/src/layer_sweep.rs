@@ -289,8 +289,9 @@ fn fill_children(
 
 /// Comble les trous *sous* les positions déjà en base, sans en ajouter au-dessus : pour
 /// chaque ligne des couches demandées dont un enfant manque, les enfants absents sont
-/// résolus récursivement (`fill_children`). La ligne est ensuite revérifiée et réécrite
-/// si sa valeur stockée contredit ses enfants. Après ce passage, `--verify` sur ces
+/// résolus récursivement (`fill_children`). Chaque ligne (trouée ou non) est ensuite
+/// revérifiée et réécrite si sa valeur stockée contredit ses enfants : traité du bas vers
+/// le haut, cela vaut un `--repair` des positions existantes, sans en ajouter. Après ce passage, `--verify` sur ces
 /// couches ne doit plus trouver d'indécidables.
 pub fn close_holes(db: &LocalDb, layers: std::ops::RangeInclusive<usize>, table: &ResultTable) -> Result<()> {
     for layer in layers {
@@ -314,14 +315,19 @@ pub fn close_holes(db: &LocalDb, layers: std::ops::RangeInclusive<usize>, table:
                 .filter_map(|(hash, board, player, last_move, stored)| {
                     rows_seen.fetch_add(1, Ordering::Relaxed);
                     let (cb, cp, clm) = crate::symmetry::canonical_position(board, *player, *last_move);
-                    if resolve_via_children(&cb, cp, clm, table).is_some() {
-                        return None;
-                    }
-                    holed.fetch_add(1, Ordering::Relaxed);
-                    fill_children(&cb, cp, clm, table, &extra);
-                    let Some(solved) = resolve_via_children(&cb, cp, clm, table) else {
-                        still.fetch_add(1, Ordering::Relaxed);
-                        return None;
+                    // Ligne complète : on la revérifie quand même, car un enfant a pu
+                    // être réécrit plus bas (les couches sont traitées du bas vers le haut).
+                    let solved = match resolve_via_children(&cb, cp, clm, table) {
+                        Some(s) => s,
+                        None => {
+                            holed.fetch_add(1, Ordering::Relaxed);
+                            fill_children(&cb, cp, clm, table, &extra);
+                            let Some(s) = resolve_via_children(&cb, cp, clm, table) else {
+                                still.fetch_add(1, Ordering::Relaxed);
+                                return None;
+                            };
+                            s
+                        }
                     };
                     if stored.chars().next() == Some(solved.result) {
                         return None;

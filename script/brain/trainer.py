@@ -25,7 +25,13 @@ def load_selfplay(files, device, max_positions):
     total = 0
     for f in sorted(files, key=lambda p: p.stat().st_mtime, reverse=True):
         d = np.load(f)
-        xs.append(d["x"]); pis.append(d["pi"]); vs.append(d["value"])
+        v = d["value"]
+        ex = f.with_name(f.stem + ".exact.npy")
+        if ex.exists():  # valeurs exactes calculées après coup (label_exact.py) : remplacent le résultat de la partie
+            e = np.load(ex)
+            if len(e) == len(v):
+                v = np.where(e >= 0, e, v).astype(np.int8)
+        xs.append(d["x"]); pis.append(d["pi"]); vs.append(v)
         total += len(d["value"])
         if total >= max_positions:
             break
@@ -39,21 +45,37 @@ def load_selfplay(files, device, max_positions):
 
 
 _TB_CACHE = {}
+PROOF_SAMPLE = 400_000
 
 
 def tablebase_data(device):
     if device not in _TB_CACHE:
-        _TB_CACHE[device] = load_npz(DATA_DIR / "train.npz", device)
+        tb = load_npz(DATA_DIR / "train.npz", device)
+        pf = DATA_DIR / "proofs.npz"
+        if pf.exists():
+            # positions de milieu de partie PROUVÉES gagnantes (certificats des premiers coups),
+            # sous-échantillonnées pour ne pas déséquilibrer les valeurs
+            d = np.load(pf)
+            idx = np.random.default_rng(0).choice(len(d["value"]), size=min(PROOF_SAMPLE, len(d["value"])), replace=False)
+            tb["x"] = torch.cat([tb["x"], torch.from_numpy(d["x"][idx]).to(device)])
+            tb["move"] = torch.cat([tb["move"], torch.from_numpy(d["move"][idx].astype(np.int64)).to(device)])
+            tb["value"] = torch.cat([tb["value"], torch.from_numpy(d["value"][idx].astype(np.int64)).to(device)])
+        _TB_CACHE[device] = tb
     return _TB_CACHE[device]
 
 
 def train_challenger(champion_ck, selfplay_files, out_ck, *, steps=4000, bs=1024, lr=5e-4,
                      tb_fraction=0.7, window=600_000, device=None, log=print,
-                     sp_epochs=4.0, min_steps=1000):
+                     sp_epochs=4.0, min_steps=1000, init_ck=None, fresh_config=None):
+    """init_ck : poids de départ (par défaut le champion) ; fresh_config : nouveau réseau
+    (ex. {"blocks": 10, "ch": 128}) appris depuis zéro sur les données (distillation)."""
     dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
-    ck = torch.load(champion_ck, map_location=dev, weights_only=False)
-    net = BrainNet(**ck["config"]).to(dev)
-    net.load_state_dict(ck["model"])
+    if fresh_config:
+        net = BrainNet(**fresh_config).to(dev)
+    else:
+        ck = torch.load(init_ck or champion_ck, map_location=dev, weights_only=False)
+        net = BrainNet(**ck["config"]).to(dev)
+        net.load_state_dict(ck["model"])
     net.train()
     sp = load_selfplay(selfplay_files, dev, window)
     tb = tablebase_data(dev)

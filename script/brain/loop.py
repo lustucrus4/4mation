@@ -31,14 +31,16 @@ import torch
 HERE = Path(__file__).resolve().parent
 PY = sys.executable
 
-FULL = dict(workers=3, games_per_iter=1536, batch=128, sims=200, window=600_000, steps=4000,
-            arena_games=200, arena_sims=200, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
-            l6_every_gen=5, l6_every_hours=3.0, l6_games=100, l6_sims=400, n_juste=3000, iters=0,
-            solver_leaf=10, solver_root=14)
+FULL = dict(workers=4, games_per_iter=1536, batch=128, sims=400, window=1_500_000, steps=6000,
+            arena_games=400, arena_sims=300, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
+            l6_every_gen=5, l6_every_hours=3.0, l6_games=200, l6_sims=400, n_juste=3000, iters=0,
+            solver_leaf=10, solver_root=14, arena_solver_root=16, solve_max=16, proofs=True,
+            big=dict(blocks=10, ch=128), distill_steps=30000, distill_window=3_000_000, labelers=2)
 TEST = dict(workers=2, games_per_iter=32, batch=16, sims=50, window=600_000, steps=300,
             arena_games=20, arena_sims=50, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
             l6_every_gen=1, l6_every_hours=0.0, l6_games=2, l6_sims=50, n_juste=500, iters=1,
-            solver_leaf=10, solver_root=14)
+            solver_leaf=10, solver_root=14, arena_solver_root=16, solve_max=16, proofs=True,
+            big=dict(blocks=10, ch=128), distill_steps=300, distill_window=3_000_000, labelers=1)
 
 
 class Loop:
@@ -151,10 +153,26 @@ class Loop:
         rng = np.random.default_rng(self.state["iteration"])
         return play_match(ev_a, ev_b, self.cfg["arena_games"], self.cfg["arena_sims"],
                           TablebaseOracle(DEFAULT_DB, solver_leaf_max=self.cfg.get("solver_leaf", 0),
-                                          solver_root_max=self.cfg.get("solver_root", 0)), rng)
+                                          solver_root_max=self.cfg.get("arena_solver_root", self.cfg.get("solver_root", 0))), rng)
 
     # ------------------------------------------------------------ niveau 6 (arrière-plan)
+    def check_labelers(self):
+        n = self.cfg.get("labelers", 0)
+        if not n:
+            return
+        if not hasattr(self, "labelers"):
+            self.labelers = [None] * n
+        for k in range(n):
+            p = self.labelers[k]
+            if p is None or p.poll() is not None:
+                lf = open(self.root / "results" / f"label_exact_{k}.log", "a", encoding="utf-8")
+                self.labelers[k] = subprocess.Popen(
+                    [PY, "-u", str(HERE / "label_exact.py"), "--root", str(self.root), "--lo", "15", "--hi", "20",
+                     "--max-nodes", "3000000", "--shard", str(k), "--shards", str(n)],
+                    cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT)
+
     def check_level6(self):
+        self.check_labelers()
         st = self.state
         if self.l6_proc is not None:
             if self.l6_proc.poll() is None:
@@ -183,7 +201,8 @@ class Loop:
         self.l6_proc = subprocess.Popen(
             [PY, str(HERE / "level6_match.py"), "--ck", str(self.champion_ck()), "--games", str(self.cfg["l6_games"]),
              "--sims", str(self.cfg["l6_sims"]), "--out", self._l6_out, "--seed", str(g),
-             "--solver-leaf", str(self.cfg.get("solver_leaf", 0)), "--solver-root", str(self.cfg.get("solver_root", 0))],
+             "--solver-leaf", str(self.cfg.get("solver_leaf", 0)), "--solver-root", str(self.cfg.get("solver_root", 0)),
+             "--solve-max", str(self.cfg.get("solve_max", 0))] + (["--proofs"] if self.cfg.get("proofs") else []),
             cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT)
         st["dernier_l6_gen"] = g
         st["dernier_l6_temps"] = time.time()
@@ -206,6 +225,9 @@ class Loop:
                     self.l6_proc.terminate()
                     self.log("Match niveau 6 en cours arrêté (résultats partiels gardés dans results/).")
                     self.l6_proc = None
+                for p in getattr(self, "labelers", []):
+                    if p is not None and p.poll() is None:
+                        p.terminate()
                 break
             it = st["iteration"]
             t0 = st.get("debut_iteration") or time.time()
@@ -225,8 +247,22 @@ class Loop:
                 self.log(f"[itération {it}] entraînement du challenger")
                 from trainer import train_challenger
 
-                info = train_challenger(self.champion_ck(), self.selfplay_files(), cand, steps=c["steps"],
-                                        window=c["window"], device=self.dev, log=self.log)
+                big = c.get("big")
+                if big and not st.get("big_adopted"):
+                    if not st.get("big_ck"):
+                        self.log(f"[itération {it}] distillation d'un cerveau plus gros {big} "
+                                 f"sur {c['distill_window']} positions d'auto-jeu + base + preuves ({c['distill_steps']} pas)")
+                        info = train_challenger(self.champion_ck(), self.selfplay_files(), cand, steps=c["distill_steps"],
+                                                min_steps=c["distill_steps"], window=c["distill_window"], lr=1e-3,
+                                                fresh_config=big, device=self.dev, log=self.log)
+                    else:
+                        info = train_challenger(self.champion_ck(), self.selfplay_files(), cand, steps=c["steps"],
+                                                window=c["window"], init_ck=st["big_ck"], device=self.dev, log=self.log)
+                    st["candidat_gros"] = True
+                else:
+                    info = train_challenger(self.champion_ck(), self.selfplay_files(), cand, steps=c["steps"],
+                                            window=c["window"], device=self.dev, log=self.log)
+                    st["candidat_gros"] = False
                 st["dernier_entrainement"] = info
                 st["phase"] = "arena"
                 self.save()
@@ -241,6 +277,12 @@ class Loop:
                 ok_checks = (m["precision_resultat"] >= ref["precision_resultat"] - c["max_acc_drop"]
                              and m["coup_juste"] >= ref["coup_juste"] - c["max_juste_drop"])
                 promote = res["score"] >= c["promote"] and ok_checks
+                if st.get("candidat_gros"):
+                    if promote:
+                        st["big_adopted"] = True
+                        self.log(f"[itération {it}] le gros cerveau devient champion")
+                    else:
+                        st["big_ck"] = str(cand)  # il continue de s'entraîner au tour suivant
                 if promote:
                     st["generation"] += 1
                     shutil.copy(cand, self.champion_ck())
@@ -264,6 +306,9 @@ class Loop:
         while self.l6_proc is not None and c["iters"]:
             self.check_level6()
             time.sleep(5)
+        for p in getattr(self, "labelers", []):
+            if p is not None and p.poll() is None:
+                p.terminate()
         self.log("Fin des itérations demandées.")
 
 
@@ -272,10 +317,14 @@ def main():
     ap.add_argument("--test", action="store_true", help="un tour complet en petite taille dans test_run/")
     ap.add_argument("--root", default=None)
     ap.add_argument("--hours", type=float, default=0.0, help="durée max (0 = sans fin) ; arrêt à la fin d'une itération")
+    ap.add_argument("--until", default=None, help='heure de fin "AAAA-MM-JJ HH:MM" (remplace --hours)')
     a = ap.parse_args()
     cfg = TEST if a.test else FULL
     root = Path(a.root) if a.root else HERE / ("test_run" if a.test else "run")
-    Loop(root, cfg, a.hours).run()
+    hours = a.hours
+    if a.until:
+        hours = max(0.01, (datetime.strptime(a.until, "%Y-%m-%d %H:%M") - datetime.now()).total_seconds() / 3600)
+    Loop(root, cfg, hours).run()
 
 
 if __name__ == "__main__":

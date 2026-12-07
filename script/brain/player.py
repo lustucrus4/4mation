@@ -1,0 +1,44 @@
+"""
+Le joueur « cerveau » pour un vrai match (bot) : ce qu'il sait prouver d'abord.
+
+  1. certificat de preuve (ouvertures gagnantes de X, sous les 8 symétries) ;
+  2. fin de partie exacte (solveur) dès `solve_max` cases vides ;
+  3. sinon recherche MCTS guidée par le réseau.
+"""
+
+from __future__ import annotations
+
+from endgame import Budget, EndgameSolver
+from mcts import choose, make_root, run_search
+
+
+class BrainPlayer:
+    def __init__(self, evaluator, oracle, sims=400, solve_max=16, solve_nodes=3_000_000, proofbook=None):
+        self.ev = evaluator
+        self.oracle = oracle
+        self.sims = sims
+        self.solve_max = solve_max
+        self.solver = EndgameSolver(cache_size=2_000_000, max_nodes=solve_nodes)
+        self.proofbook = proofbook
+        self.stats = {"preuve": 0, "exact": 0, "recherche": 0}
+
+    def move(self, board, player, last_move, rng):
+        if self.proofbook is not None:
+            m = self.proofbook.move(board, player, last_move)
+            if m is not None:
+                self.stats["preuve"] += 1
+                return m
+        empty = int((board == 0).sum())
+        if empty <= self.solve_max:
+            self.solver.nodes = 0
+            try:
+                v, m = self.solver.solve_board(board, player, last_move)
+                if m >= 0:
+                    self.stats["exact"] += 1
+                    return m
+            except Budget:
+                pass
+        root = make_root(board, player, last_move, self.oracle, use_oracle=False)
+        run_search([root], self.sims, [self.ev], self.oracle)
+        self.stats["recherche"] += 1
+        return choose(root, 0.0, rng)

@@ -54,7 +54,7 @@ def load_level6():
     return BotRegistry()
 
 
-def play_one(registry, ev, oracle, first, brain_is_x, sims, rng):
+def play_one(registry, brain, first, brain_is_x, rng):
     from game.game_engine import GameEngine
 
     eng = GameEngine()
@@ -83,9 +83,7 @@ def play_one(registry, ev, oracle, first, brain_is_x, sims, rng):
     while winner is None:
         brain_turn = (player == 1) == brain_is_x
         if brain_turn:
-            root = make_root(board, player, lm, oracle, use_oracle=False)
-            run_search([root], sims, [ev], oracle)
-            mv = choose(root, 0.0, rng)
+            mv = brain.move(board, player, lm, rng)
         else:
             m = registry.choose_move("level_6", eng)
             if m is None:
@@ -108,11 +106,21 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--solver-leaf", type=int, default=0)
     ap.add_argument("--solver-root", type=int, default=0)
+    ap.add_argument("--solve-max", type=int, default=0, help="jouer la fin exacte dès N cases vides (0 = non)")
+    ap.add_argument("--proofs", action="store_true", help="suivre les certificats de preuve des ouvertures")
     a = ap.parse_args()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     ev = Evaluator(load_checkpoint(a.ck, dev), dev)
     oracle = TablebaseOracle(DEFAULT_DB, solver_leaf_max=a.solver_leaf, solver_root_max=a.solver_root)
     registry = load_level6()
+    from player import BrainPlayer
+
+    pb = None
+    if a.proofs:
+        from proofs import ProofBook
+
+        pb = ProofBook()
+    brain = BrainPlayer(ev, oracle, sims=a.sims, solve_max=a.solve_max, proofbook=pb)
     rng = np.random.default_rng(a.seed)
     firsts = rng.permutation(np.tile(np.arange(49), 3))[: max(1, a.games // 2)]
     out = Path(a.out)
@@ -121,8 +129,8 @@ def main():
     t0 = time.time()
     for k, first in enumerate(firsts):
         for brain_is_x in (True, False):
-            games.append(play_one(registry, ev, oracle, first, brain_is_x, a.sims, rng))
-            summary = {"checkpoint": a.ck, "parties": len(games), "en_cours": True,
+            games.append(play_one(registry, brain, first, brain_is_x, rng))
+            summary = {"checkpoint": a.ck, "parties": len(games), "en_cours": True, "coups_cerveau": brain.stats,
                        "secondes": round(time.time() - t0)}
             for side in ("X", "O"):
                 g = [x for x in games if x["cerveau"] == side]

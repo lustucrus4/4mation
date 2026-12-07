@@ -99,6 +99,40 @@ class Game:
             return {"x": win, "nulle": draw, "o": loss, "source": src}
         return {"x": loss, "nulle": draw, "o": win, "source": src}
 
+    def hints(self, board, player, lm):
+        """Pour chaque coup légal du joueur au trait : (gain, nulle, perte) pour lui après ce coup."""
+        legal = np.flatnonzero(legal_mask(board, player, lm).reshape(-1))
+        res, todo, xs = {}, [], []
+        for m in legal.tolist():
+            r, c = divmod(m, 7)
+            b = board.copy()
+            b[r, c] = player
+            if is_win(b, r, c):
+                res[m] = {"gain": 1.0, "nulle": 0.0, "perte": 0.0, "prouve": True}
+                continue
+            opp = 3 - player
+            if not (b == 0).any() or not legal_mask(b, opp, (r, c)).any():
+                res[m] = {"gain": 0.0, "nulle": 1.0, "perte": 0.0, "prouve": True}
+                continue
+            if int((b == 0).sum()) <= 16:
+                try:
+                    self.bar_solver.nodes = 0
+                    v, _ = self.bar_solver.solve_board(b, opp, (r, c))
+                    res[m] = {"gain": float(v == -1), "nulle": float(v == 0), "perte": float(v == 1), "prouve": True}
+                    continue
+                except Budget:
+                    pass
+            if self.pb.move(b, opp, (r, c)) is not None:  # l'adversaire a un gain prouvé
+                res[m] = {"gain": 0.0, "nulle": 0.0, "perte": 1.0, "prouve": True}
+                continue
+            todo.append(m)
+            xs.append(encode_planes(b, opp, (r, c)))
+        if xs:
+            _, _, pv = self.ev(np.stack(xs))
+            for m, (w, d, l) in zip(todo, pv.tolist()):  # w = gain de l'adversaire
+                res[m] = {"gain": float(l), "nulle": float(d), "perte": float(w), "prouve": False}
+        return {str(k): v for k, v in res.items()}
+
     def handle(self, req):
         self.load() if not req.get("moves") else None
         moves = [int(m) for m in req.get("moves", [])]
@@ -113,6 +147,8 @@ class Game:
             out["bot_move"] = mv
             moves.append(mv)
             board, player, lm, winner = self.replay(moves)
+        if req.get("hints") and winner is None:
+            out["hints"] = self.hints(board, player, lm)
         legal = [] if winner is not None else np.flatnonzero(legal_mask(board, player, lm).reshape(-1)).tolist()
         out.update({"moves": moves, "board": board.reshape(-1).tolist(), "to_move": player, "legal": legal,
                     "winner": winner, "bar": self.bar(board, player, lm, winner)})
@@ -128,6 +164,7 @@ h1{font-size:20px;margin:4px 0 2px}#sub{color:#666;font-size:13px;margin-bottom:
 #board{display:grid;grid-template-columns:repeat(7,56px);gap:4px;margin:14px 0;padding:8px;background:#c9b48a;border-radius:8px}
 .c{width:56px;height:56px;border-radius:6px;background:#e9dcbc;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
 .c.legal{background:#f7efd9;cursor:pointer;box-shadow:inset 0 0 0 2px #8fbf8f}.c.legal:hover{background:#d9f0d9}
+.c{position:relative}.h{position:absolute;font-size:11px;font-weight:700;line-height:1.1;text-align:center;color:#222}.h small{display:block;font-weight:400;color:#555;font-size:9px}
 .c.last{box-shadow:inset 0 0 0 3px #d9534f}.X{color:#1f5fbf}.O{color:#c0392b}
 #bar{display:flex;width:420px;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600}
 #bar div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;transition:width .3s}
@@ -135,19 +172,21 @@ h1{font-size:20px;margin:4px 0 2px}#sub{color:#666;font-size:13px;margin-bottom:
 #info{margin-top:10px;font-size:14px;min-height:40px;text-align:center}#src{color:#666;font-size:12px}
 </style></head><body>
 <h1>4mation – contre le cerveau</h1><div id="sub">chargement…</div>
-<div id="ctrl"><button onclick="start(1)">Nouvelle partie : je joue X (je commence)</button><button onclick="start(2)">Nouvelle partie : je joue O</button></div>
+<div id="ctrl"><button onclick="start(1)">Nouvelle partie : je joue X (je commence)</button><button onclick="start(2)">Nouvelle partie : je joue O</button><button id="hb" onclick="toggleHints()">Afficher les chances par coup</button></div>
 <div id="board"></div>
 <div id="bar"><div id="bx"></div><div id="bd"></div><div id="bo"></div></div><div id="src"></div>
-<div id="info"></div>
+<div id="info"></div><div id="src" style="max-width:420px;text-align:center">Avec le bouton : sur chaque case jouable, vos chances de victoire après ce coup (en gros), nulle (N) et défaite (D) en petit. Vert = bon, rouge = mauvais, encadré = meilleur coup. ✔ = prouvé ; sinon estimation du cerveau.</div>
 <script>
-let me=1, st=null, busy=false;
+let me=1, st=null, busy=false, showH=false, H=null;
 const B=document.getElementById('board');
 for(let i=0;i<49;i++){const d=document.createElement('div');d.className='c';d.onclick=()=>play(i);B.appendChild(d)}
 async function api(moves,bot){const r=await fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({moves,bot})});const j=await r.json();if(j.error)throw new Error(j.error);return j}
 function pct(v){return Math.round(v*100)+' %'}
 function draw(){
   const last=st.moves.length?st.moves[st.moves.length-1]:-1, mine=st.winner===null&&st.to_move===me&&!busy;
-  [...B.children].forEach((d,i)=>{const v=st.board[i];d.textContent=v==1?'X':v==2?'O':'';d.className='c'+(v==1?' X':v==2?' O':'')+(i==last?' last':'')+(mine&&st.legal.includes(i)?' legal':'')});
+  [...B.children].forEach((d,i)=>{const v=st.board[i];d.textContent=v==1?'X':v==2?'O':'';d.className='c'+(v==1?' X':v==2?' O':'')+(i==last?' last':'')+(mine&&st.legal.includes(i)?' legal':'');d.style.background='';d.style.outline='';
+    const h=showH&&mine&&H&&H[i];if(h){const best=Math.max(...Object.values(H).map(q=>q.gain+0.5*q.nulle));if(h.gain+0.5*h.nulle>=best-1e-6)d.style.outline='3px solid #2e7d32';else d.style.outline='';const g=h.gain,p=h.perte;d.style.background=`rgb(${Math.round(235-120*g+60*p)},${Math.round(225+20*g-110*p)},${Math.round(200-90*g-70*p)})`;
+      d.innerHTML='<div class="h">'+(h.prouve?'✔ ':'')+Math.round(g*100)+'%<small>N '+Math.round(h.nulle*100)+' · D '+Math.round(h.perte*100)+'</small></div>'}});
   const b=st.bar;[['bx',b.x,'X '],['bd',b.nulle,'nulle '],['bo',b.o,'O ']].forEach(([id,v,l])=>{const e=document.getElementById(id);e.style.width=(v*100)+'%';e.textContent=v>0.08?l+pct(v):''});
   document.getElementById('src').textContent='Pronostic : '+b.source;
   document.getElementById('sub').textContent='Champion : '+st.champion+' · vous jouez '+(me==1?'X':'O');
@@ -155,10 +194,13 @@ function draw(){
   if(st.lastBot!==undefined)t+='<br><span id="src">Dernier coup du cerveau : '+st.lastBot+'</span>';
   document.getElementById('info').innerHTML=t}
 const SRC={preuve:'preuve de gain',exact:'fin exacte',non_perte:'preuve de non-perte',recherche:'recherche (cerveau)'};
-async function bot(){busy=true;draw();try{const j=await api(st.moves,true);j.lastBot=String.fromCharCode(97+j.bot_move%7)+(Math.floor(j.bot_move/7)+1)+' · '+(SRC[j.source]||j.source)+' · '+(j.ms/1000).toFixed(1)+' s';st=j}catch(e){alert(e.message)}busy=false;draw()}
+async function loadHints(){H=null;if(!showH||!st||st.winner!==null||st.to_move!==me)return;
+  try{const j=await fetch('/api/play',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({moves:st.moves,hints:true})}).then(r=>r.json());H=j.hints}catch(e){}draw()}
+function toggleHints(){showH=!showH;document.getElementById('hb').textContent=showH?'Masquer les chances par coup':'Afficher les chances par coup';H=null;draw();loadHints()}
+async function bot(){busy=true;draw();try{const j=await api(st.moves,true);j.lastBot=String.fromCharCode(97+j.bot_move%7)+(Math.floor(j.bot_move/7)+1)+' · '+(SRC[j.source]||j.source)+' · '+(j.ms/1000).toFixed(1)+' s';st=j}catch(e){alert(e.message)}busy=false;H=null;draw();loadHints()}
 async function play(i){if(busy||!st||st.winner!==null||st.to_move!==me||!st.legal.includes(i))return;
-  try{st=Object.assign(await api(st.moves.concat([i]),false),{lastBot:st.lastBot})}catch(e){alert(e.message);return}draw();if(st.winner===null)bot()}
-async function start(side){me=side;st=await api([],false);draw();if(me==2)bot()}
+  try{st=Object.assign(await api(st.moves.concat([i]),false),{lastBot:st.lastBot})}catch(e){alert(e.message);return}H=null;draw();if(st.winner===null)bot()}
+async function start(side){me=side;H=null;st=await api([],false);draw();if(me==2)bot();else loadHints()}
 start(1);
 </script></body></html>"""
 

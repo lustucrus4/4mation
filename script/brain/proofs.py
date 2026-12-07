@@ -103,6 +103,36 @@ class ProofBook:
         return None
 
 
+NONLOSS_FILES = [f"nonperte_{o}_{s}" for o in ("00", "01", "02", "03", "11") for s in ("X", "O")]
+
+
+class NonLossBook(ProofBook):
+    """Coups de NON-PERTE (nulle au moins) des ouvertures nulles, pour X comme pour O."""
+
+    FILES = NONLOSS_FILES
+
+    def __init__(self, cache=DATA_DIR / "nonlossbook.npz"):
+        self.table = {}
+        if Path(cache).exists():
+            d = np.load(cache)
+            for k, m in zip(d["keys"], d["moves"]):
+                self.table[bytes(k)] = int(m)
+            return
+        bad = 0
+        for name in self.FILES:
+            for key, mv in load_cert(name)["moves"].items():
+                board, side, lm = parse_key(key)
+                m = int(mv[0]) * 7 + int(mv[1])
+                if board[lm] == 3 - side and legal_mask(board, side, lm).reshape(-1)[m]:
+                    self.table[self._key(board.reshape(-1), side, lm[0] * 7 + lm[1])] = m
+                else:
+                    bad += 1
+            print(f"{name} : {len(self.table)} positions cumulées", flush=True)
+        keys = np.stack([np.frombuffer(k, dtype=np.uint8) for k in self.table])
+        np.savez_compressed(cache, keys=keys, moves=np.array(list(self.table.values()), dtype=np.int8))
+        print(f"écartées : {bad}")
+
+
 if __name__ == "__main__":
     export_training()
     pb = ProofBook()

@@ -120,7 +120,12 @@ def main():
         from proofs import ProofBook
 
         pb = ProofBook()
-    brain = BrainPlayer(ev, oracle, sims=a.sims, solve_max=a.solve_max, proofbook=pb)
+    nl = None
+    if a.proofs:
+        from proofs import NonLossBook
+
+        nl = NonLossBook()
+    brain = BrainPlayer(ev, oracle, sims=a.sims, solve_max=a.solve_max, proofbook=pb, nonloss=nl)
     rng = np.random.default_rng(a.seed)
     firsts = rng.permutation(np.tile(np.arange(49), 3))[: max(1, a.games // 2)]
     out = Path(a.out)

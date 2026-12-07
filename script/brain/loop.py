@@ -29,6 +29,59 @@ import numpy as np
 import torch
 
 HERE = Path(__file__).resolve().parent
+
+RAM_PAUSE_MB = 6000        # en dessous : pause (rien de nouveau n'est lancé)
+LOW_RAM_PROCESS = "4mation-local.exe"  # calcul de la base : tant qu'il tourne, mode économe
+
+
+def free_ram_mb() -> float:
+    import ctypes
+
+    class MS(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+    m = MS()
+    m.dwLength = ctypes.sizeof(MS)
+    ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
+    return m.ullAvailPhys / 2**20
+
+
+def process_running(name: str) -> bool:
+    """Liste des processus par l'API Windows (Toolhelp32), lecture seule."""
+    import ctypes
+    from ctypes import wintypes
+
+    class PE(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD),
+                    ("cntThreads", wintypes.DWORD), ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", ctypes.c_long), ("dwFlags", wintypes.DWORD), ("szExeFile", ctypes.c_wchar * 260)]
+    k = ctypes.windll.kernel32
+    k.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    snap = k.CreateToolhelp32Snapshot(0x2, 0)
+    if snap in (None, wintypes.HANDLE(-1).value):
+        return True
+    try:
+        e = PE()
+        e.dwSize = ctypes.sizeof(PE)
+        ok = k.Process32FirstW(snap, ctypes.byref(e))
+        while ok:
+            if e.szExeFile.lower() == name.lower():
+                return True
+            ok = k.Process32NextW(snap, ctypes.byref(e))
+        return False
+    finally:
+        k.CloseHandle(snap)
+
+
+def base_calc_running() -> bool:
+    try:
+        return process_running(LOW_RAM_PROCESS)
+    except Exception:
+        return True  # dans le doute : économe
 PY = sys.executable
 
 FULL = dict(workers=4, games_per_iter=1536, batch=128, sims=400, window=1_500_000, steps=6000,
@@ -36,6 +89,7 @@ FULL = dict(workers=4, games_per_iter=1536, batch=128, sims=400, window=1_500_00
             l6_every_gen=5, l6_every_hours=3.0, l6_games=200, l6_sims=400, n_juste=3000, iters=0,
             solver_leaf=10, solver_root=14, arena_solver_root=16, solve_max=16, proofs=True,
             big=dict(blocks=10, ch=128), distill_steps=30000, distill_window=3_000_000, labelers=2)
+LOW = dict(workers=2, labelers=1, distill_window=1_500_000, l6_defer=True)  # pendant le calcul de la base
 TEST = dict(workers=2, games_per_iter=32, batch=16, sims=50, window=600_000, steps=300,
             arena_games=20, arena_sims=50, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
             l6_every_gen=1, l6_every_hours=0.0, l6_games=2, l6_sims=50, n_juste=500, iters=1,
@@ -48,6 +102,7 @@ class Loop:
         self.hours = hours
         self.root = root
         self.cfg = cfg
+        self.base_cfg = dict(cfg)
         root.mkdir(parents=True, exist_ok=True)
         (root / "champions").mkdir(exist_ok=True)
         (root / "candidates").mkdir(exist_ok=True)
@@ -106,6 +161,32 @@ class Loop:
         }
         self.status_path.write_text(json.dumps(status, indent=1, ensure_ascii=False), encoding="utf-8")
 
+    # ------------------------------------------------------------ RAM
+    def apply_ram_mode(self):
+        low = base_calc_running()
+        if low != getattr(self, "_low", None):
+            self._low = low
+            self.cfg = {**self.base_cfg, **(LOW if low else {})}
+            self.log("Mode économe en RAM (calcul de la base en cours) : 2 processus d'auto-jeu, 1 étiqueteur, "
+                     "matchs niveau 6 reportés" if low else "Calcul de la base terminé : réglages normaux")
+        if low and hasattr(self, "labelers") and len(self.labelers) > self.cfg["labelers"]:
+            for p in self.labelers[self.cfg["labelers"]:]:
+                if p is not None and p.poll() is None:
+                    p.terminate()
+            self.labelers = self.labelers[: self.cfg["labelers"]]
+
+    def wait_ram(self):
+        """Pause tant que la RAM libre est sous RAM_PAUSE_MB (les étiqueteurs sont arrêtés)."""
+        if free_ram_mb() >= RAM_PAUSE_MB:
+            return
+        self.log(f"RAM libre {free_ram_mb():.0f} Mo < {RAM_PAUSE_MB} Mo : pause")
+        while free_ram_mb() < RAM_PAUSE_MB + 500:
+            for p in getattr(self, "labelers", []):
+                if p is not None and p.poll() is None:
+                    p.terminate()
+            time.sleep(30)
+        self.log(f"RAM libre {free_ram_mb():.0f} Mo : reprise")
+
     # ------------------------------------------------------------ étapes
     def selfplay(self, it):
         c = self.cfg
@@ -113,6 +194,7 @@ class Loop:
         per = c["games_per_iter"] // c["workers"]
         procs = []
         logs = []
+        self.wait_ram()
         for w in range(c["workers"]):
             lf = open(out.parent / f"iter_{it:03d}_w{w}.log", "a", encoding="utf-8")
             logs.append(lf)
@@ -161,7 +243,10 @@ class Loop:
         if not n:
             return
         if not hasattr(self, "labelers"):
-            self.labelers = [None] * n
+            self.labelers = []
+        self.labelers += [None] * (n - len(self.labelers))
+        if free_ram_mb() < RAM_PAUSE_MB + 1500:
+            return
         for k in range(n):
             p = self.labelers[k]
             if p is None or p.poll() is not None:
@@ -193,7 +278,7 @@ class Loop:
         last = st["dernier_l6_gen"]
         due_time = time.time() - st["dernier_l6_temps"] >= self.cfg["l6_every_hours"] * 3600
         due = last is None or g - last >= self.cfg["l6_every_gen"] or (due_time and g != last)
-        if not due:
+        if not due or self.cfg.get("l6_defer") or free_ram_mb() < RAM_PAUSE_MB + 3000:
             return
         self._l6_out = str(self.root / "results" / f"level6_gen_{g:03d}.json")
         self.log(f"Match contre le niveau 6 local lancé en arrière-plan (génération {g}, {self.cfg['l6_games']} parties)")
@@ -229,6 +314,9 @@ class Loop:
                     if p is not None and p.poll() is None:
                         p.terminate()
                 break
+            self.apply_ram_mode()
+            c = self.cfg
+            self.wait_ram()
             it = st["iteration"]
             t0 = st.get("debut_iteration") or time.time()
             st["debut_iteration"] = t0
@@ -244,6 +332,9 @@ class Loop:
                 self.save()
             cand = self.root / "candidates" / f"cand_{it:03d}.pt"
             if st["phase"] == "train":
+                self.apply_ram_mode()
+                c = self.cfg
+                self.wait_ram()
                 self.log(f"[itération {it}] entraînement du challenger")
                 from trainer import train_challenger
 
@@ -267,6 +358,7 @@ class Loop:
                 st["phase"] = "arena"
                 self.save()
             if st["phase"] == "arena":
+                self.wait_ram()
                 self.check_level6()
                 self.log(f"[itération {it}] tournoi challenger contre champion ({c['arena_games']} parties)")
                 res = self.arena(cand, self.champion_ck())

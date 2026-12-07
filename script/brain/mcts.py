@@ -51,7 +51,7 @@ class TablebaseOracle:
 
     VAL = {"W": 1.0, "D": 0.0, "L": -1.0}
 
-    def __init__(self, db_path, max_empty: int = 12, cache_size: int = 2_000_000,
+    def __init__(self, db_path, max_empty: int = 12, cache_size: int = 500_000,
                  solver_leaf_max: int = 0, solver_root_max: int = 0):
         """solver_leaf_max / solver_root_max : au-delà de la base, résoudre exactement
         (endgame.py) les feuilles / la racine ayant au plus ce nombre de cases vides.
@@ -64,7 +64,7 @@ class TablebaseOracle:
         if solver_leaf_max or solver_root_max:
             from endgame import EndgameSolver
 
-            self.solver = EndgameSolver()
+            self.solver = EndgameSolver(cache_size=800_000)  # RAM : ~2 Go -> < 1 Go par processus
         self.solved = 0
         self.cache: OrderedDict[str, float | None] = OrderedDict()
         self.cache_size = cache_size

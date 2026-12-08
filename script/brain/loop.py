@@ -88,13 +88,15 @@ FULL = dict(workers=4, games_per_iter=1536, batch=128, sims=400, window=1_500_00
             arena_games=400, arena_sims=300, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
             l6_every_gen=5, l6_every_hours=3.0, l6_games=200, l6_sims=400, n_juste=3000, iters=0,
             solver_leaf=10, solver_root=14, arena_solver_root=16, solve_max=16, proofs=True,
-            big=dict(blocks=10, ch=128), distill_steps=30000, distill_window=3_000_000, labelers=2)
+            big=dict(blocks=10, ch=128), distill_steps=30000, distill_window=3_000_000, labelers=2,
+            tb2_first_steps=20000)
 LOW = dict(workers=2, labelers=1, distill_window=1_500_000, l6_defer=True)  # pendant le calcul de la base
 TEST = dict(workers=2, games_per_iter=32, batch=16, sims=50, window=600_000, steps=300,
             arena_games=20, arena_sims=50, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
             l6_every_gen=1, l6_every_hours=0.0, l6_games=2, l6_sims=50, n_juste=500, iters=1,
             solver_leaf=10, solver_root=14, arena_solver_root=16, solve_max=16, proofs=True,
-            big=dict(blocks=10, ch=128), distill_steps=300, distill_window=3_000_000, labelers=1)
+            big=dict(blocks=10, ch=128), distill_steps=300, distill_window=3_000_000, labelers=1,
+            tb2_first_steps=300)
 
 
 class Loop:
@@ -256,6 +258,22 @@ class Loop:
                      "--max-nodes", "3000000", "--shard", str(k), "--shards", str(n)],
                     cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT)
 
+    def launch_level6(self, ck, name):
+        if self.l6_proc is not None and self.l6_proc.poll() is None:
+            self.log("Match niveau 6 déjà en cours : celui du candidat attendra")
+            st = self.state
+            st["dernier_l6_gen"] = None  # relancé au prochain contrôle (pour le champion)
+            return
+        self._l6_out = str(self.root / "results" / f"level6_{name}.json")
+        self.log(f"Match contre le niveau 6 local lancé ({name}, {self.cfg['l6_games']} parties)")
+        lf = open(self.root / "results" / f"level6_{name}.log", "a", encoding="utf-8")
+        self.l6_proc = subprocess.Popen(
+            [PY, str(HERE / "level6_match.py"), "--ck", str(ck), "--games", str(self.cfg["l6_games"]),
+             "--sims", str(self.cfg["l6_sims"]), "--out", self._l6_out, "--seed", "0",
+             "--solver-leaf", str(self.cfg.get("solver_leaf", 0)), "--solver-root", str(self.cfg.get("solver_root", 0)),
+             "--solve-max", str(self.cfg.get("solve_max", 0))] + (["--proofs"] if self.cfg.get("proofs") else []),
+            cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT)
+
     def check_level6(self):
         self.check_labelers()
         st = self.state
@@ -350,6 +368,13 @@ class Loop:
                         info = train_challenger(self.champion_ck(), self.selfplay_files(), cand, steps=c["steps"],
                                                 window=c["window"], init_ck=st["big_ck"], device=self.dev, log=self.log)
                     st["candidat_gros"] = True
+                elif c.get("tb2_first_steps") and not st.get("tb2_debut") and (HERE / "data" / "tb2" / "meta.json").exists():
+                    n = c["tb2_first_steps"]
+                    self.log(f"[itération {it}] premier challenger sur le grand échantillon de la base ({n} pas)")
+                    info = train_challenger(self.champion_ck(), self.selfplay_files(), cand, steps=n, min_steps=n,
+                                            window=c["window"], device=self.dev, log=self.log)
+                    st["candidat_gros"] = False
+                    st["candidat_tb2"] = True
                 else:
                     info = train_challenger(self.champion_ck(), self.selfplay_files(), cand, steps=c["steps"],
                                             window=c["window"], device=self.dev, log=self.log)
@@ -385,6 +410,14 @@ class Loop:
                 else:
                     decision = "refusé : score insuffisant"
                 self.log(f"[itération {it}] base : {m} (champion {ref}) -> {decision}")
+                if st.pop("candidat_tb2", False):
+                    st["tb2_debut"] = True
+                    keep = self.root / "candidates" / f"tb2_premier_{it:03d}.pt"
+                    shutil.copy(cand, keep)
+                    if not promote:
+                        self.launch_level6(keep, f"tb2_premier_{it:03d}")
+                    else:
+                        st["dernier_l6_gen"] = None  # match du nouveau champion au prochain contrôle
                 dur = round((time.time() - t0) / 60, 1)
                 st["historique"].append({"iteration": it, "tournoi": res, "base": m, "decision": decision,
                                          "generation_apres": st["generation"], "duree_min": dur,

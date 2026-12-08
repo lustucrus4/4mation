@@ -77,6 +77,15 @@ def split_o(games):
                              ("X", "X_ouvertures_nulles", lambda f: f not in GAIN_X)):
         g = [x for x in games if x["cerveau"] == side and cond(x["premier_coup"])]
         out[name] = {r: sum(x["resultat"] == r for x in g) for r in ("victoire", "nulle", "defaite")}
+    # fautes de théorie : gain prouvé non converti, ou défaite là où la nulle était prouvée
+    xg, xn, on = out["X_ouvertures_gagnantes_X"], out["X_ouvertures_nulles"], out["O_ouvertures_nulles"]
+    out["fautes_theorie"] = xg["nulle"] + xg["defaite"] + xn["defaite"] + on["defaite"]
+    # exploitation des erreurs du niveau 6 (là où un adversaire parfait tiendrait) :
+    # points pris avec X sur les ouvertures nulles et avec O sur les ouvertures gagnantes pour X
+    og = out["O_ouvertures_gagnantes_X"]
+    n = sum(xn.values()) + sum(og.values())
+    pts = xn["victoire"] + og["victoire"] + 0.5 * og["nulle"]
+    out["score_exploitation"] = round(pts / n, 4) if n else None
     return out
 
 

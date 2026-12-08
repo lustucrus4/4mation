@@ -86,7 +86,7 @@ PY = sys.executable
 
 FULL = dict(workers=4, games_per_iter=1536, batch=128, sims=400, window=1_500_000, steps=6000,
             arena_games=400, arena_sims=300, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
-            l6_every_gen=5, l6_every_hours=3.0, l6_games=200, l6_sims=400, n_juste=3000, iters=0,
+            l6_every_gen=3, l6_every_hours=12.0, l6_games=200, l6_sims=400, n_juste=3000, iters=0,
             solver_leaf=10, solver_root=14, arena_solver_root=16, solve_max=16, proofs=True,
             big=dict(blocks=10, ch=128), distill_steps=30000, distill_window=3_000_000, labelers=2,
             tb2_first_steps=20000)
@@ -160,6 +160,8 @@ class Loop:
             "duree_derniere_iteration_min": last and last.get("duree_min"),
             "precision_base_champion": st["metriques_champion"],
             "matchs_niveau6": st["level6"][-5:],
+            "classement_elo": st.get("elo"),
+            "sans_aide": st.get("sans_aide", {}),
         }
         self.status_path.write_text(json.dumps(status, indent=1, ensure_ascii=False), encoding="utf-8")
 
@@ -258,6 +260,30 @@ class Loop:
                      "--max-nodes", "3000000", "--shard", str(k), "--shards", str(n)],
                     cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT)
 
+    def evaluate_champion(self, g):
+        """Nouveau champion : séries Elo contre d'anciens champions et test de jeu sans aide."""
+        st = self.state
+        try:
+            import elo
+
+            for opp in elo.opponents_for(g, self.root / "champions"):
+                elo.series(self.champion_ck(), opp, n_games=100, sims=200, dev=self.dev, log=self.log)
+            rt = elo.ratings()
+            st["elo"] = {str(k): v for k, v in sorted(rt.items(), key=lambda kv: -kv[1])}
+            self.log(f"Classement Elo : {elo.table(rt)}")
+        except Exception as e:  # une mesure ratée ne doit pas arrêter la boucle
+            self.log(f"Elo : échec ({e})")
+        try:
+            import eval_pure
+
+            if eval_pure.PATH.exists():
+                r = {f"sims_{n}": eval_pure.evaluate(self.champion_ck(), sims=n, dev=self.dev) for n in (50, 400)}
+                st.setdefault("sans_aide", {})[str(g)] = r
+                self.log(f"Jeu sans aide (génération {g}) : {r}")
+        except Exception as e:
+            self.log(f"Jeu sans aide : échec ({e})")
+        self.save()
+
     def launch_level6(self, ck, name):
         if self.l6_proc is not None and self.l6_proc.poll() is None:
             self.log("Match niveau 6 déjà en cours : celui du candidat attendra")
@@ -287,6 +313,17 @@ class Loop:
                 st["level6"].append(d)
                 self.log(f"Match niveau 6 terminé (génération {d.get('checkpoint')}) : "
                          f"score cerveau {d.get('score_cerveau')} ; avec X {d.get('cerveau_X')} ; avec O {d.get('cerveau_O')}")
+                if d.get("fautes_theorie") is not None:
+                    self.log(f"  exploitation des erreurs du niveau 6 : {d.get('score_exploitation')} ; "
+                             f"X sur ouvertures nulles {d.get('X_ouvertures_nulles')} ; "
+                             f"O sur ouvertures gagnantes pour X {d.get('O_ouvertures_gagnantes_X')}")
+                    if d["fautes_theorie"]:
+                        self.log(f"  !!! ALERTE RÉGRESSION : {d['fautes_theorie']} faute(s) de théorie "
+                                 f"(X sur ouvertures gagnantes {d.get('X_ouvertures_gagnantes_X')}, "
+                                 f"X sur ouvertures nulles {d.get('X_ouvertures_nulles')}, "
+                                 f"O sur ouvertures nulles {d.get('O_ouvertures_nulles')})")
+                    else:
+                        self.log("  aucune faute de théorie (gains prouvés convertis, nulles prouvées tenues)")
             else:
                 self.log("Match niveau 6 : pas de résultat (processus arrêté ?)")
             self.l6_proc = None
@@ -418,6 +455,8 @@ class Loop:
                         self.launch_level6(keep, f"tb2_premier_{it:03d}")
                     else:
                         st["dernier_l6_gen"] = None  # match du nouveau champion au prochain contrôle
+                if promote:
+                    self.evaluate_champion(st["generation"])
                 dur = round((time.time() - t0) / 60, 1)
                 st["historique"].append({"iteration": it, "tournoi": res, "base": m, "decision": decision,
                                          "generation_apres": st["generation"], "duree_min": dur,

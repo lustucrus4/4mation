@@ -71,9 +71,11 @@ GAIN_X = set().union(*(_sym_cells(r, c) for r, c in ((3, 3), (2, 3), (2, 2), (1,
 def split_o(games):
     """Parties du cerveau avec O, séparées selon la valeur prouvée de l'ouverture."""
     out = {}
-    for name, cond in (("O_ouvertures_nulles", lambda f: f not in GAIN_X),
-                       ("O_ouvertures_gagnantes_X", lambda f: f in GAIN_X)):
-        g = [x for x in games if x["cerveau"] == "O" and cond(x["premier_coup"])]
+    for side, name, cond in (("O", "O_ouvertures_nulles", lambda f: f not in GAIN_X),
+                             ("O", "O_ouvertures_gagnantes_X", lambda f: f in GAIN_X),
+                             ("X", "X_ouvertures_gagnantes_X", lambda f: f in GAIN_X),
+                             ("X", "X_ouvertures_nulles", lambda f: f not in GAIN_X)):
+        g = [x for x in games if x["cerveau"] == side and cond(x["premier_coup"])]
         out[name] = {r: sum(x["resultat"] == r for x in g) for r in ("victoire", "nulle", "defaite")}
     return out
 

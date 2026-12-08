@@ -54,6 +54,30 @@ def load_level6():
     return BotRegistry()
 
 
+# Premiers coups dont la valeur est prouvée (certificats de feat/preuve-centre) :
+# X gagne en commençant au centre, en (2,3), (2,2), (1,2), (1,3) et leurs symétriques ;
+# tous les autres premiers coups sont des nulles prouvées.
+def _sym_cells(r, c):
+    out = set()
+    for rr, cc in ((r, c), (c, r)):
+        for a, b in ((rr, cc), (6 - rr, cc), (rr, 6 - cc), (6 - rr, 6 - cc)):
+            out.add(a * 7 + b)
+    return out
+
+
+GAIN_X = set().union(*(_sym_cells(r, c) for r, c in ((3, 3), (2, 3), (2, 2), (1, 2), (1, 3))))
+
+
+def split_o(games):
+    """Parties du cerveau avec O, séparées selon la valeur prouvée de l'ouverture."""
+    out = {}
+    for name, cond in (("O_ouvertures_nulles", lambda f: f not in GAIN_X),
+                       ("O_ouvertures_gagnantes_X", lambda f: f in GAIN_X)):
+        g = [x for x in games if x["cerveau"] == "O" and cond(x["premier_coup"])]
+        out[name] = {r: sum(x["resultat"] == r for x in g) for r in ("victoire", "nulle", "defaite")}
+    return out
+
+
 def play_one(registry, brain, first, brain_is_x, rng):
     from game.game_engine import GameEngine
 
@@ -141,6 +165,7 @@ def main():
                 g = [x for x in games if x["cerveau"] == side]
                 summary[f"cerveau_{side}"] = {r: sum(x["resultat"] == r for x in g)
                                               for r in ("victoire", "nulle", "defaite")}
+            summary.update(split_o(games))
             summary["score_cerveau"] = round(
                 sum(1 if x["resultat"] == "victoire" else 0.5 if x["resultat"] == "nulle" else 0 for x in games)
                 / len(games), 4)

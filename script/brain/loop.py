@@ -297,7 +297,8 @@ class Loop:
             [PY, str(HERE / "level6_match.py"), "--ck", str(ck), "--games", str(self.cfg["l6_games"]),
              "--sims", str(self.cfg["l6_sims"]), "--out", self._l6_out, "--seed", "0",
              "--solver-leaf", str(self.cfg.get("solver_leaf", 0)), "--solver-root", str(self.cfg.get("solver_root", 0)),
-             "--solve-max", str(self.cfg.get("solve_max", 0))] + (["--proofs"] if self.cfg.get("proofs") else []),
+             "--solve-max", str(self.cfg.get("solve_max", 0)),
+             "--time", "1.0", "--time-max", "2.0", "--device", "cpu", "--threads", "4"] + (["--proofs"] if self.cfg.get("proofs") else []),
             cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT)
 
     def check_level6(self):
@@ -342,7 +343,8 @@ class Loop:
             [PY, str(HERE / "level6_match.py"), "--ck", str(self.champion_ck()), "--games", str(self.cfg["l6_games"]),
              "--sims", str(self.cfg["l6_sims"]), "--out", self._l6_out, "--seed", str(g),
              "--solver-leaf", str(self.cfg.get("solver_leaf", 0)), "--solver-root", str(self.cfg.get("solver_root", 0)),
-             "--solve-max", str(self.cfg.get("solve_max", 0))] + (["--proofs"] if self.cfg.get("proofs") else []),
+             "--solve-max", str(self.cfg.get("solve_max", 0)),
+             "--time", "1.0", "--time-max", "2.0", "--device", "cpu", "--threads", "4"] + (["--proofs"] if self.cfg.get("proofs") else []),
             cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT)
         st["dernier_l6_gen"] = g
         st["dernier_l6_temps"] = time.time()
@@ -481,9 +483,12 @@ def main():
     ap.add_argument("--test", action="store_true", help="un tour complet en petite taille dans test_run/")
     ap.add_argument("--root", default=None)
     ap.add_argument("--hours", type=float, default=0.0, help="durée max (0 = sans fin) ; arrêt à la fin d'une itération")
+    ap.add_argument("--selfplay-sims", type=int, default=0, help="simulations par coup en auto-jeu (0 = réglage par défaut)")
     ap.add_argument("--until", default=None, help='heure de fin "AAAA-MM-JJ HH:MM" (remplace --hours)')
     a = ap.parse_args()
-    cfg = TEST if a.test else FULL
+    cfg = dict(TEST if a.test else FULL)
+    if a.selfplay_sims:
+        cfg["sims"] = a.selfplay_sims
     root = Path(a.root) if a.root else HERE / ("test_run" if a.test else "run")
     hours = a.hours
     if a.until:

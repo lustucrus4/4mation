@@ -18,6 +18,7 @@ Le résultat est mémorisé (cache partagé entre les appels).
 from __future__ import annotations
 
 import sys
+import time
 from collections import OrderedDict
 
 import numpy as np
@@ -89,6 +90,7 @@ class EndgameSolver:
     def __init__(self, max_empty: int = 10, cache_size: int = 4_000_000, max_nodes: int = 0):
         self.max_empty = max_empty
         self.max_nodes = max_nodes  # 0 = sans plafond
+        self.deadline = 0.0  # 0 = sans limite de temps (sinon time.perf_counter() à ne pas dépasser)
         self.cache: dict[tuple, int] = {}
         self.cache_size = cache_size
         self.nodes = 0
@@ -102,6 +104,8 @@ class EndgameSolver:
             return v
         self.nodes += 1
         if self.max_nodes and self.nodes > self.max_nodes:
+            raise Budget()
+        if self.deadline and not self.nodes & 2047 and time.perf_counter() > self.deadline:
             raise Budget()
         moves = legal(my, opp, last)
         if not moves:

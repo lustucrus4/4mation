@@ -143,8 +143,14 @@ def main():
     ap.add_argument("--solver-root", type=int, default=0)
     ap.add_argument("--solve-max", type=int, default=0, help="jouer la fin exacte dès N cases vides (0 = non)")
     ap.add_argument("--proofs", action="store_true", help="suivre les certificats de preuve des ouvertures")
+    ap.add_argument("--time", type=float, default=0.0, help="temps visé par coup en secondes (0 = --sims fixe)")
+    ap.add_argument("--time-max", type=float, default=0.0, help="temps maximum par coup")
+    ap.add_argument("--device", default="auto", help="auto, cuda ou cpu")
+    ap.add_argument("--threads", type=int, default=4, help="fils de calcul sur CPU")
     a = ap.parse_args()
-    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    dev = a.device if a.device != "auto" else ("cuda" if torch.cuda.is_available() else "cpu")
+    if dev == "cpu":
+        torch.set_num_threads(a.threads)
     ev = Evaluator(load_checkpoint(a.ck, dev), dev)
     oracle = TablebaseOracle(DEFAULT_DB, solver_leaf_max=a.solver_leaf, solver_root_max=a.solver_root)
     registry = load_level6()
@@ -160,7 +166,8 @@ def main():
         from proofs import NonLossBook
 
         nl = NonLossBook()
-    brain = BrainPlayer(ev, oracle, sims=a.sims, solve_max=a.solve_max, proofbook=pb, nonloss=nl)
+    brain = BrainPlayer(ev, oracle, sims=a.sims, solve_max=a.solve_max, proofbook=pb, nonloss=nl,
+                        time_target=a.time, time_max=a.time_max)
     rng = np.random.default_rng(a.seed)
     firsts = rng.permutation(np.tile(np.arange(49), 3))[: max(1, a.games // 2)]
     out = Path(a.out)

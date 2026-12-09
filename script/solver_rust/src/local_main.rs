@@ -98,6 +98,20 @@ struct Args {
 
     repair: bool,
 
+    /// Comblement : quand un parent a des enfants absents, les résoudre récursivement
+    /// (puis le parent) au lieu de l'ignorer. À combiner avec `--sweep-from`.
+
+    #[arg(long)]
+
+    fill: bool,
+
+    /// Rebouchage : comble les enfants absents des positions déjà en base, couches
+    /// `--sweep-from` à `--sweep-to`, sans ajouter de positions au-dessus
+
+    #[arg(long)]
+
+    close_holes: bool,
+
     /// Chemin vers tablebase.db
 
     #[arg(long, default_value = DEFAULT_DB)]
@@ -109,6 +123,13 @@ struct Args {
     #[arg(long)]
 
     diag_layer: Option<usize>,
+
+    /// Règle du joueur bloqué (nulle) : réécrit les positions sans coup légal stockées
+    /// avec l'ancienne règle (défaite). Suivre de `--sweep-from 0 --repair`.
+
+    #[arg(long)]
+
+    fix_stuck: bool,
 
     /// Vérifie la base : recalcule chaque valeur depuis ses enfants et la compare
 
@@ -679,6 +700,16 @@ fn main() -> Result<()> {
 
 
 
+    if args.fix_stuck {
+
+        let (seen, stuck, fixed) = layer_sweep::fix_stuck(&db, 0..=49)?;
+
+        info!("Joueur bloqué : {seen} positions parcourues, {stuck} bloquées, {fixed} réécrites en nulle");
+
+        return Ok(());
+
+    }
+
     // Vérification : la valeur stockée de chaque position est-elle cohérente ?
     if args.verify {
 
@@ -703,6 +734,14 @@ fn main() -> Result<()> {
 
     }
 
+    // Mode rebouchage : comble sous les positions existantes puis s'arrête.
+    if args.close_holes {
+        let from = args.sweep_from.unwrap_or(1);
+        let table = ResultTable::load_from_db(&db)?;
+        info!("Table de résultats chargée : {} positions", table.len());
+        return layer_sweep::close_holes(&db, from..=args.sweep_to, &table);
+    }
+
     // Mode balayage : comble les couches trouées puis s'arrête.
     if let Some(from) = args.sweep_from {
 
@@ -712,11 +751,11 @@ fn main() -> Result<()> {
 
         for layer in from..args.sweep_to {
 
-            let stats = layer_sweep::sweep_layer(&db, layer, &table, args.repair)?;
+            let stats = layer_sweep::sweep_layer(&db, layer, &table, args.repair, args.fill)?;
 
             info!(
 
-                "Couche {} complétée : {} positions en {:.0}s ({:.0}/s), {} connues, {} réparées, {} inconnues",
+                "Couche {} complétée : {} positions en {:.0}s ({:.0}/s), {} connues, {} réparées, {} comblées, {} inconnues",
 
                 layer + 1,
 
@@ -729,6 +768,8 @@ fn main() -> Result<()> {
                 stats.known,
 
                 stats.repaired,
+
+                stats.filled,
 
                 stats.incomplete
 

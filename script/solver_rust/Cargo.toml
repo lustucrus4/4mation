@@ -28,6 +28,10 @@ path = "src/proof_main.rs"
 name = "4mation-engine"
 path = "src/engine_main.rs"
 
+[[bin]]
+name = "4mation-pns"
+path = "src/pns_main.rs"
+
 [dependencies]
 anyhow = "1"
 axum = "0.8"

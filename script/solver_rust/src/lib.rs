@@ -4,6 +4,7 @@
 pub mod engine;
 pub mod game;
 pub mod hasher;
+pub mod pns;
 pub mod proof;
 pub mod symmetry;
 pub mod tb_probe;

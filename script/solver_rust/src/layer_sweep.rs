@@ -44,6 +44,9 @@ pub struct SweepStats {
     pub repaired: u64,
     /// Parents dont un enfant manquait : la couche source a un trou.
     pub incomplete: u64,
+    /// Positions ajoutées en comblant récursivement les enfants absents (mode `--fill`),
+    /// parents compris. Elles sont aussi comptées dans `inserted`.
+    pub filled: u64,
     pub elapsed_secs: f64,
 }
 
@@ -70,6 +73,7 @@ pub fn sweep_layer(
     from: usize,
     table: &ResultTable,
     force: bool,
+    fill: bool,
 ) -> Result<SweepStats> {
     let target = from + 1;
     let start = Instant::now();
@@ -89,6 +93,7 @@ pub fn sweep_layer(
     let known = AtomicU64::new(0);
     let incomplete = AtomicU64::new(0);
     let repaired = AtomicU64::new(0);
+    let filled = AtomicU64::new(0);
 
     loop {
         let page = db.load_layer_page(from, &cursor, PAGE)?;
@@ -105,6 +110,7 @@ pub fn sweep_layer(
             })
             .collect();
         stats.generated += candidates.len() as u64;
+        let extra: Mutex<Vec<SolvedRow>> = Mutex::new(Vec::new());
 
         let rows: Vec<SolvedRow> = candidates
             .par_iter()
@@ -120,9 +126,32 @@ pub fn sweep_layer(
                     known.fetch_add(1, Ordering::Relaxed);
                     return None;
                 }
-                let Some(solved) = resolve_via_children(&cb, cp, clm, table) else {
-                    incomplete.fetch_add(1, Ordering::Relaxed);
-                    return None;
+                let solved = match resolve_via_children(&cb, cp, clm, table) {
+                    Some(s) => s,
+                    None if !fill => {
+                        incomplete.fetch_add(1, Ordering::Relaxed);
+                        return None;
+                    }
+                    // Mode comblement, position absente : on résout ses enfants absents
+                    // (récursivement) puis la position elle-même ; tout part dans `extra`.
+                    None if existing.is_none() => {
+                        if fill_solve(&cb, cp, clm, table, &extra).is_none() {
+                            incomplete.fetch_add(1, Ordering::Relaxed);
+                        }
+                        return None;
+                    }
+                    // Mode comblement, position déjà en base mais trouée (réparation) :
+                    // on comble ses enfants, puis on la revérifie normalement.
+                    None => {
+                        fill_children(&cb, cp, clm, table, &extra);
+                        match resolve_via_children(&cb, cp, clm, table) {
+                            Some(s) => s,
+                            None => {
+                                incomplete.fetch_add(1, Ordering::Relaxed);
+                                return None;
+                            }
+                        }
+                    }
                 };
                 if let Some(previous) = existing {
                     if previous == solved.result {
@@ -153,25 +182,196 @@ pub fn sweep_layer(
         for chunk in rows.chunks(INSERT_CHUNK) {
             db.bulk_insert_positions(chunk)?;
         }
+        let extra = extra.into_inner().unwrap_or_default();
+        filled.fetch_add(extra.len() as u64, Ordering::Relaxed);
+        stats.inserted += extra.len() as u64;
+        for chunk in extra.chunks(INSERT_CHUNK) {
+            db.bulk_insert_positions(chunk)?;
+        }
 
         stats.known = known.load(Ordering::Relaxed);
         stats.incomplete = incomplete.load(Ordering::Relaxed);
         stats.repaired = repaired.load(Ordering::Relaxed);
+        stats.filled = filled.load(Ordering::Relaxed);
         stats.elapsed_secs = start.elapsed().as_secs_f64();
         tracing::info!(
-            "Couche {target} — {}/{} enfants lus, {} résolues ({:.0}/s), {} connues, {} réparées, {} inconnues",
+            "Couche {target} — {}/{} enfants lus, {} résolues ({:.0}/s), {} connues, {} réparées, {} comblées, {} inconnues",
             stats.children,
             source,
             stats.inserted,
             stats.rate(),
             stats.known,
             stats.repaired,
+            stats.filled,
             stats.incomplete
         );
     }
 
     stats.elapsed_secs = start.elapsed().as_secs_f64();
     Ok(stats)
+}
+
+/// Résout une position canonique en complétant d'abord, récursivement, ses enfants
+/// absents de la base. Chaque position résolue est publiée dans `table` et ajoutée à
+/// `out` pour l'écriture disque.
+///
+/// Le parcours suit exactement l'ordre de `resolve_via_children` : un coup gagnant ou un
+/// enfant perdant pour l'adversaire arrête l'examen, comme là-bas. L'appel final à
+/// `resolve_via_children` trouve donc toujours tous les enfants qu'il consulte. Les
+/// enfants ont une case vide de moins : la récursion termine (profondeur ≤ cases vides).
+fn fill_solve(
+    board: &crate::game::Board,
+    player: i8,
+    last_move: Option<crate::game::Move>,
+    table: &ResultTable,
+    out: &Mutex<Vec<SolvedRow>>,
+) -> Option<char> {
+    if let Some((result, _)) = table.get(board, player, last_move) {
+        return Some(result);
+    }
+    let solved = match resolve_via_children(board, player, last_move, table) {
+        Some(s) => s,
+        None => {
+            fill_children(board, player, last_move, table, out)?;
+            resolve_via_children(board, player, last_move, table)?
+        }
+    };
+    table.insert_position(board, player, last_move, solved.result, solved.depth_remaining);
+    let key = ResultTable::key_for(board, player, last_move);
+    if let Ok(mut guard) = out.lock() {
+        guard.push(SolvedRow {
+            hash: format!("{key:016x}"),
+            board_blob: board_to_blob(board),
+            player,
+            last_move,
+            result: solved.result,
+            win_rate: solved.win_rate,
+            best_move: solved.best_move,
+            depth_remaining: solved.depth_remaining,
+            empty_cells: empty_cells(board) as i32,
+        });
+    }
+    Some(solved.result)
+}
+
+/// Comble, dans l'ordre de `resolve_via_children`, les enfants absents de `board`.
+fn fill_children(
+    board: &crate::game::Board,
+    player: i8,
+    last_move: Option<crate::game::Move>,
+    table: &ResultTable,
+    out: &Mutex<Vec<SolvedRow>>,
+) -> Option<()> {
+    use crate::game::{apply_move, board_full, frontier_moves, is_winning_move};
+    use crate::solver::RESULT_LOSS;
+    let opponent = 3 - player;
+    for mv in frontier_moves(board, last_move, player) {
+        if is_winning_move(board, mv, player) {
+            break;
+        }
+        let nb = apply_move(board, mv, player);
+        if board_full(&nb) || frontier_moves(&nb, Some(mv), opponent).is_empty() {
+            continue;
+        }
+        let child = match table.get(&nb, opponent, Some(mv)) {
+            Some((r, _)) => r,
+            None => {
+                let (cb, cp, clm) = crate::symmetry::canonical_position(&nb, opponent, Some(mv));
+                fill_solve(&cb, cp, clm, table, out)?
+            }
+        };
+        if child == RESULT_LOSS {
+            break;
+        }
+    }
+    Some(())
+}
+
+/// Comble les trous *sous* les positions déjà en base, sans en ajouter au-dessus : pour
+/// chaque ligne des couches demandées dont un enfant manque, les enfants absents sont
+/// résolus récursivement (`fill_children`). Chaque ligne (trouée ou non) est ensuite
+/// revérifiée et réécrite si sa valeur stockée contredit ses enfants : traité du bas vers
+/// le haut, cela vaut un `--repair` des positions existantes, sans en ajouter. Après ce passage, `--verify` sur ces
+/// couches ne doit plus trouver d'indécidables.
+pub fn close_holes(db: &LocalDb, layers: std::ops::RangeInclusive<usize>, table: &ResultTable) -> Result<()> {
+    for layer in layers {
+        let start = Instant::now();
+        let mut cursor = String::new();
+        let rows_seen = AtomicU64::new(0);
+        let holed = AtomicU64::new(0);
+        let still = AtomicU64::new(0);
+        let rewritten = AtomicU64::new(0);
+        let mut added = 0u64;
+        let source = db.count_at_layer(layer).unwrap_or(-1);
+        loop {
+            let page = db.load_layer_page(layer, &cursor, PAGE)?;
+            if page.is_empty() {
+                break;
+            }
+            cursor = page.last().map(|p| p.0.clone()).unwrap_or(cursor);
+            let extra: Mutex<Vec<SolvedRow>> = Mutex::new(Vec::new());
+            let fixes: Vec<SolvedRow> = page
+                .par_iter()
+                .filter_map(|(hash, board, player, last_move, stored)| {
+                    rows_seen.fetch_add(1, Ordering::Relaxed);
+                    let (cb, cp, clm) = crate::symmetry::canonical_position(board, *player, *last_move);
+                    // Ligne complète : on la revérifie quand même, car un enfant a pu
+                    // être réécrit plus bas (les couches sont traitées du bas vers le haut).
+                    let solved = match resolve_via_children(&cb, cp, clm, table) {
+                        Some(s) => s,
+                        None => {
+                            holed.fetch_add(1, Ordering::Relaxed);
+                            fill_children(&cb, cp, clm, table, &extra);
+                            let Some(s) = resolve_via_children(&cb, cp, clm, table) else {
+                                still.fetch_add(1, Ordering::Relaxed);
+                                return None;
+                            };
+                            s
+                        }
+                    };
+                    if stored.chars().next() == Some(solved.result) {
+                        return None;
+                    }
+                    rewritten.fetch_add(1, Ordering::Relaxed);
+                    table.insert_position(&cb, cp, clm, solved.result, solved.depth_remaining);
+                    Some(SolvedRow {
+                        hash: hash.clone(),
+                        board_blob: board_to_blob(&cb),
+                        player: cp,
+                        last_move: clm,
+                        result: solved.result,
+                        win_rate: solved.win_rate,
+                        best_move: solved.best_move,
+                        depth_remaining: solved.depth_remaining,
+                        empty_cells: empty_cells(&cb) as i32,
+                    })
+                })
+                .collect();
+            let extra = extra.into_inner().unwrap_or_default();
+            added += extra.len() as u64;
+            for chunk in extra.chunks(INSERT_CHUNK).chain(fixes.chunks(INSERT_CHUNK)) {
+                db.bulk_insert_positions(chunk)?;
+            }
+            tracing::info!(
+                "Trous couche {layer} — {}/{} lignes, {} trouées, {} positions ajoutées, {} réécrites, {} encore trouées",
+                rows_seen.load(Ordering::Relaxed),
+                source,
+                holed.load(Ordering::Relaxed),
+                added,
+                rewritten.load(Ordering::Relaxed),
+                still.load(Ordering::Relaxed)
+            );
+        }
+        tracing::info!(
+            "Couche {layer} rebouchée : {} lignes trouées, {} positions ajoutées, {} réécrites, {} encore trouées, en {:.0}s",
+            holed.load(Ordering::Relaxed),
+            added,
+            rewritten.load(Ordering::Relaxed),
+            still.load(Ordering::Relaxed),
+            start.elapsed().as_secs_f64()
+        );
+    }
+    Ok(())
 }
 
 /// Diagnostic : parcourt *toute* la couche et classe les parents irrésolubles en deux
@@ -430,4 +630,69 @@ fn render(board: &crate::game::Board) -> String {
         s.push('\n');
     }
     s
+}
+
+/// Règle du 2026-12-05 : un joueur sans coup légal, plateau non plein, fait **nulle**.
+///
+/// La base a été construite quand ce cas comptait comme une défaite. Ce passage
+/// réécrit ces positions terminales en nulle. Il faut ensuite propager la correction
+/// vers les parents avec `--sweep-from 0 --repair`.
+///
+/// Rend (positions parcourues, positions bloquées trouvées, positions réécrites).
+pub fn fix_stuck(db: &LocalDb, layers: std::ops::RangeInclusive<usize>) -> Result<(u64, u64, u64)> {
+    use crate::game::{board_full, frontier_moves};
+    let mut seen = 0u64;
+    let mut stuck = 0u64;
+    let mut fixed = 0u64;
+    for layer in layers {
+        let mut cursor = String::new();
+        let mut layer_stuck = 0u64;
+        let mut layer_fixed = 0u64;
+        loop {
+            let page = db.load_layer_page(layer, &cursor, PAGE)?;
+            if page.is_empty() {
+                break;
+            }
+            cursor = page.last().map(|p| p.0.clone()).unwrap_or(cursor);
+            seen += page.len() as u64;
+            let found: Vec<(bool, SolvedRow)> = page
+                .par_iter()
+                .filter_map(|(hash, board, player, last_move, stored)| {
+                    if board_full(board) || crate::game::check_winner(board).is_some() {
+                        return None;
+                    }
+                    if !frontier_moves(board, *last_move, *player).is_empty() {
+                        return None;
+                    }
+                    let needs = !stored.starts_with('D');
+                    Some((
+                        needs,
+                        SolvedRow {
+                            hash: hash.clone(),
+                            board_blob: board_to_blob(board),
+                            player: *player,
+                            last_move: *last_move,
+                            result: crate::solver::RESULT_DRAW,
+                            win_rate: 0.5,
+                            best_move: None,
+                            depth_remaining: 0,
+                            empty_cells: empty_cells(board) as i32,
+                        },
+                    ))
+                })
+                .collect();
+            layer_stuck += found.len() as u64;
+            let rows: Vec<SolvedRow> = found.into_iter().filter(|(n, _)| *n).map(|(_, r)| r).collect();
+            layer_fixed += rows.len() as u64;
+            for chunk in rows.chunks(INSERT_CHUNK) {
+                db.bulk_insert_positions(chunk)?;
+            }
+        }
+        if layer_stuck > 0 {
+            tracing::info!("Couche {layer} : {layer_stuck} positions bloquées, {layer_fixed} réécrites en nulle");
+        }
+        stuck += layer_stuck;
+        fixed += layer_fixed;
+    }
+    Ok((seen, stuck, fixed))
 }

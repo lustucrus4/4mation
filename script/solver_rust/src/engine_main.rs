@@ -20,6 +20,10 @@
 //! **par requête** — un même processus sert donc le bot (rapide) et l'analyse (exacte)
 //! en partageant sa table de transposition. `--exact` reste le défaut du processus.
 //!
+//! `"prove_all": true` (avec `exact`) continue la recherche après le premier mat
+//! trouvé, jusqu'à ce que chaque coup de la racine ait une valeur prouvée ou que le
+//! temps soit écoulé. Désactivé par défaut : il peut consommer tout le budget de temps.
+//!
 //! `"all_moves": true` énumère **tous** les coups légaux à la racine au lieu des seules
 //! orbites de symétrie : sans lui, le premier coup ne rend que 10 coups sur 49. Vaut
 //! `exact` par défaut — un mode analyse veut les deux ensemble.
@@ -163,6 +167,11 @@ fn handle(engine: &mut Engine, req: &Value, defaults: Defaults) -> Value {
     engine.set_limits(depth, time_ms);
     engine.set_exact_root(exact_root);
     engine.set_all_root_moves(all_moves);
+    let prove_all = req
+        .get("prove_all")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    engine.set_prove_all_root(prove_all);
 
     let r = engine.search(p1, p2, side, last);
     let mut moves: Vec<Value> = r

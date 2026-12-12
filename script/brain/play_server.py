@@ -36,9 +36,10 @@ def latest_champion() -> Path:
 
 
 class Game:
-    def __init__(self, sims: int, device: str, time_target: float = 1.0, time_max: float = 2.0):
+    def __init__(self, sims: int, device: str, time_target: float = 1.0, time_max: float = 2.0, onnx=False, threads=4):
         self.time_target, self.time_max = time_target, time_max
         self.device = device
+        self.onnx, self.threads = onnx, threads
         self.sims = sims
         self.oracle = TablebaseOracle(DEFAULT_DB, solver_leaf_max=10, solver_root_max=14)
         print("Chargement des livres de preuves...", flush=True)
@@ -52,7 +53,15 @@ class Game:
         ck = latest_champion()
         if ck != self.ck:
             self.ck = ck
-            self.ev = Evaluator(load_checkpoint(str(ck), self.device), self.device)
+            if self.onnx:
+                from fast import OnnxEvaluator, export_onnx
+
+                op = ck.with_suffix(".onnx")
+                if not op.exists() or op.stat().st_mtime < ck.stat().st_mtime:
+                    export_onnx(ck, op)
+                self.ev = OnnxEvaluator(op, self.threads)
+            else:
+                self.ev = Evaluator(load_checkpoint(str(ck), self.device), self.device)
             self.player = BrainPlayer(self.ev, self.oracle, sims=self.sims, solve_max=16,
                                       time_target=self.time_target, time_max=self.time_max,
                                       proofbook=self.pb, nonloss=self.nl)
@@ -247,12 +256,13 @@ def main():
     ap.add_argument("--sims", type=int, default=400)
     ap.add_argument("--gpu", action="store_true", help="réseau sur la carte graphique (par défaut : CPU, plus rapide coup par coup)")
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--onnx", action="store_true", help="réseau en ONNX (bot accéléré, CPU)")
     ap.add_argument("--time", type=float, default=1.0, help="temps visé par coup (s)")
     ap.add_argument("--time-max", type=float, default=2.0, help="temps maximum par coup (s)")
     a = ap.parse_args()
     dev = "cuda" if a.gpu and torch.cuda.is_available() else "cpu"
     torch.set_num_threads(a.threads)
-    game = Game(a.sims, dev, a.time, a.time_max)
+    game = Game(a.sims, dev, a.time, a.time_max, onnx=a.onnx and dev == "cpu", threads=a.threads)
     srv = HTTPServer(("127.0.0.1", a.port), make_handler(game))
     print(f"Prêt : ouvrir http://127.0.0.1:{a.port}  (fermer cette fenêtre pour arrêter)", flush=True)
     srv.serve_forever()

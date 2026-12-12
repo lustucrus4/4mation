@@ -31,15 +31,44 @@ def main():
     ap.add_argument("--time-max", type=float, default=2.0)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--out", default="run/results/time_test.json")
+    ap.add_argument("--onnx", action="store_true", help="bot testé : réseau ONNX (fast.py)")
+    ap.add_argument("--opp-ck", default=None, help="cerveau adverse (par défaut le même)")
+    ap.add_argument("--opp-onnx", action="store_true", help="adversaire au temps en ONNX")
+    ap.add_argument("--opp", default="fixed400", help="fixed400 (400 simulations, GPU) ou time (même budget, PyTorch CPU)")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     pb, nl = ProofBook(), NonLossBook()
     oracle = TablebaseOracle(DEFAULT_DB, solver_leaf_max=10, solver_root_max=14)
-    timed = BrainPlayer(Evaluator(load_checkpoint(a.ck, "cpu"), "cpu"), oracle, solve_max=16, proofbook=pb,
+    if a.onnx:
+        from fast import OnnxEvaluator, export_onnx
+        from pathlib import Path
+
+        op = Path(a.ck).with_suffix(".onnx")
+        if not op.exists():
+            export_onnx(a.ck, op)
+        ev_t = OnnxEvaluator(op, a.threads)
+    else:
+        ev_t = Evaluator(load_checkpoint(a.ck, "cpu"), "cpu")
+    timed = BrainPlayer(ev_t, oracle, solve_max=16, proofbook=pb,
                         nonloss=nl, time_target=a.time, time_max=a.time_max)
     gdev = "cuda" if torch.cuda.is_available() else "cpu"
-    fixed = BrainPlayer(Evaluator(load_checkpoint(a.ck, gdev), gdev), oracle, sims=400, solve_max=16,
-                        proofbook=pb, nonloss=nl)
+    if a.opp == "time":
+        ock = a.opp_ck or a.ck
+        if a.opp_onnx:
+            from fast import OnnxEvaluator, export_onnx
+            from pathlib import Path
+
+            oop = Path(ock).with_suffix(".onnx")
+            if not oop.exists():
+                export_onnx(ock, oop)
+            ev_o = OnnxEvaluator(oop, a.threads)
+        else:
+            ev_o = Evaluator(load_checkpoint(ock, "cpu"), "cpu")
+        fixed = BrainPlayer(ev_o, oracle, solve_max=16, proofbook=pb,
+                            nonloss=nl, time_target=a.time, time_max=a.time_max)
+    else:
+        fixed = BrainPlayer(Evaluator(load_checkpoint(a.ck, gdev), gdev), oracle, sims=400, solve_max=16,
+                            proofbook=pb, nonloss=nl)
     rng = np.random.default_rng(5)
     firsts = rng.permutation(np.tile(np.arange(49), 3))[: a.games // 2]
     times, search_times, sims = [], [], []

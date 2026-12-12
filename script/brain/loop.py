@@ -90,6 +90,9 @@ FULL = dict(workers=4, games_per_iter=1536, batch=128, sims=400, window=1_500_00
             solver_leaf=10, solver_root=14, arena_solver_root=16, solve_max=16, proofs=True,
             big=dict(blocks=10, ch=128), distill_steps=30000, distill_window=3_000_000, labelers=2,
             tb2_first_steps=20000)
+# Mode professeur : un gros réseau (lent) joue l'auto-jeu ; l'élève (taille de jeu) en est distillé.
+PROF = dict(prof=dict(blocks=15, ch=192), prof_init_steps=30000, prof_steps=6000, kd_steps=8000, kd_weight=0.5,
+            juge_games=0, juge_ref="gen_016.pt", gauntlet=True, gauntlet_procs=3)
 LOW = dict(workers=2, labelers=1, distill_window=1_500_000, l6_defer=True)  # pendant le calcul de la base
 TEST = dict(workers=2, games_per_iter=32, batch=16, sims=50, window=600_000, steps=300,
             arena_games=20, arena_sims=50, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,
@@ -203,7 +206,7 @@ class Loop:
             lf = open(out.parent / f"iter_{it:03d}_w{w}.log", "a", encoding="utf-8")
             logs.append(lf)
             procs.append(subprocess.Popen(
-                [PY, str(HERE / "selfplay.py"), "--ck", str(self.champion_ck()), "--games", str(per),
+                [PY, str(HERE / "selfplay.py"), "--ck", str(self.state.get("prof_ck") or self.champion_ck()), "--games", str(per),
                  "--batch", str(c["batch"]), "--sims", str(c["sims"]), "--out", str(out),
                  "--tag", f"w{w}", "--seed", str(it * 1000 + w),
                  "--solver-leaf", str(c.get("solver_leaf", 0)), "--solver-root", str(c.get("solver_root", 0))],
@@ -282,7 +285,42 @@ class Loop:
                 self.log(f"Jeu sans aide (génération {g}) : {r}")
         except Exception as e:
             self.log(f"Jeu sans aide : échec ({e})")
+        ref = self.root / "champions" / self.cfg.get("juge_ref", "gen_016.pt")
+        if self.cfg.get("juge_games") and ref.exists() and ref != self.champion_ck():
+            out = self.root / "results" / f"juge_gen{g:03d}.json"
+            self.log(f"Juge : génération {g} à 1 s contre {ref.stem} à 1 s ({self.cfg['juge_games']} parties)")
+            try:
+                with open(self.root / "results" / f"juge_gen{g:03d}.log", "a", encoding="utf-8") as lf:
+                    subprocess.run([PY, "-u", str(HERE / "time_test.py"), "--ck", str(self.champion_ck()), "--onnx",
+                                    "--opp", "time", "--opp-ck", str(ref), "--opp-onnx", "--threads", "4",
+                                    "--games", str(self.cfg["juge_games"]), "--out", str(out)],
+                                   cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT, timeout=4 * 3600)
+                r = json.loads(out.read_text(encoding="utf-8"))
+                st.setdefault("juge", {})[str(g)] = {"score": r["score"], **r["bot_au_temps"]}
+                self.log(f"Juge (génération {g} contre {ref.stem}, 1 s chacun) : score {r['score']} {r['bot_au_temps']}")
+            except Exception as e:
+                self.log(f"Juge : échec ({e})")
         self.save()
+
+    def gauntlet(self, cand, it):
+        """Tournoi de vérification avant promotion : toutes les anciennes générations + bots du site."""
+        import gauntlet
+
+        base_files = sorted((self.root / "results").glob("gauntlet_gen*.json"))
+        base = json.loads(base_files[-1].read_text(encoding="utf-8")) if base_files else None
+        out = self.root / "results" / f"gauntlet_cand_{it:03d}.json"
+        try:
+            r = gauntlet.run(cand, out, procs=self.cfg.get("gauntlet_procs", 3), threads=2, log=self.log, baseline=base)
+        except Exception as e:
+            self.log(f"[itération {it}] tournoi de vérification : échec ({e}) -> candidat refusé par prudence")
+            return False, [f"échec du tournoi ({e})"]
+        tab = " ; ".join(f"{k} {v['score']:.0%}" for k, v in r["adversaires"].items())
+        self.log(f"[itération {it}] tournoi de vérification ({r['minutes']} min) : {tab}")
+        if r["faiblesses"]:
+            self.log(f"[itération {it}] !!! faiblesses : {', '.join(r['faiblesses'])}")
+            return False, r["faiblesses"]
+        shutil.copy(out, self.root / "results" / f"gauntlet_gen{self.state['generation'] + 1:03d}.json")
+        return True, None
 
     def launch_level6(self, ck, name):
         if self.l6_proc is not None and self.l6_proc.poll() is None:
@@ -378,6 +416,20 @@ class Loop:
             t0 = st.get("debut_iteration") or time.time()
             st["debut_iteration"] = t0
             self.check_level6()
+            if st["phase"] == "selfplay" and c.get("prof") and not st.get("prof_ck"):
+                from kd import train_kd
+
+                (self.root / "prof").mkdir(exist_ok=True)
+                pk = self.root / "prof" / f"prof_{it:03d}_init.pt"
+                self.log(f"Création du professeur {c['prof']} par distillation du champion "
+                         f"(génération {st['generation']}, {c['prof_init_steps']} pas, toutes les données)")
+                info = train_kd(self.champion_ck(), self.selfplay_files(), pk, fresh_config=c["prof"],
+                                steps=c["prof_init_steps"], lr=1e-3, window=c["distill_window"],
+                                kd_weight=c["kd_weight"], device=self.dev, log=self.log)
+                st["prof_ck"] = str(pk)
+                st["prof_info"] = info
+                self.log(f"Professeur prêt en {info['secondes'] / 60:.0f} min : {self.metrics(pk)}")
+                self.save()
             if st["phase"] == "selfplay":
                 self.log(f"[itération {it}] auto-jeu : {c['games_per_iter']} parties, {c['sims']} simulations/coup, {c['workers']} processus")
                 ts = time.time()
@@ -396,7 +448,20 @@ class Loop:
                 from trainer import train_challenger
 
                 big = c.get("big")
-                if big and not st.get("big_adopted"):
+                if c.get("prof") and st.get("prof_ck"):
+                    from kd import train_kd
+
+                    pk = self.root / "prof" / f"prof_{it:03d}.pt"
+                    self.log(f"[itération {it}] entraînement du professeur sur les nouvelles parties")
+                    pinfo = train_challenger(st["prof_ck"], self.selfplay_files(), pk, steps=c["prof_steps"],
+                                             window=c["window"], device=self.dev, log=self.log)
+                    st["prof_ck"] = str(pk)
+                    self.log(f"[itération {it}] distillation professeur -> élève ({c['kd_steps']} pas)")
+                    info = train_kd(pk, self.selfplay_files(), cand, init_ck=self.champion_ck(), steps=c["kd_steps"],
+                                    window=c["window"], kd_weight=c["kd_weight"], device=self.dev, log=self.log)
+                    info["professeur"] = pinfo
+                    st["candidat_gros"] = False
+                elif big and not st.get("big_adopted"):
                     if not st.get("big_ck"):
                         self.log(f"[itération {it}] distillation d'un cerveau plus gros {big} "
                                  f"sur {c['distill_window']} positions d'auto-jeu + base + preuves ({c['distill_steps']} pas)")
@@ -433,6 +498,9 @@ class Loop:
                 ok_checks = (m["precision_resultat"] >= ref["precision_resultat"] - c["max_acc_drop"]
                              and m["coup_juste"] >= ref["coup_juste"] - c["max_juste_drop"])
                 promote = res["score"] >= c["promote"] and ok_checks
+                weak = None
+                if promote and c.get("gauntlet"):
+                    promote, weak = self.gauntlet(cand, it)
                 if st.get("candidat_gros"):
                     if promote:
                         st["big_adopted"] = True
@@ -444,6 +512,8 @@ class Loop:
                     shutil.copy(cand, self.champion_ck())
                     st["metriques_champion"] = m
                     decision = f"promu : génération {st['generation']}"
+                elif weak:
+                    decision = "refusé : faiblesse au tournoi de vérification (" + ", ".join(weak) + ")"
                 elif res["score"] >= c["promote"]:
                     decision = "refusé : régression sur la base"
                 else:
@@ -484,11 +554,16 @@ def main():
     ap.add_argument("--root", default=None)
     ap.add_argument("--hours", type=float, default=0.0, help="durée max (0 = sans fin) ; arrêt à la fin d'une itération")
     ap.add_argument("--selfplay-sims", type=int, default=0, help="simulations par coup en auto-jeu (0 = réglage par défaut)")
+    ap.add_argument("--prof", action="store_true", help="mode professeur -> élève")
     ap.add_argument("--until", default=None, help='heure de fin "AAAA-MM-JJ HH:MM" (remplace --hours)')
     a = ap.parse_args()
     cfg = dict(TEST if a.test else FULL)
     if a.selfplay_sims:
         cfg["sims"] = a.selfplay_sims
+    if a.prof:
+        cfg.update(PROF)
+        if a.test:
+            cfg.update(prof_init_steps=200, prof_steps=100, kd_steps=100, juge_games=2)
     root = Path(a.root) if a.root else HERE / ("test_run" if a.test else "run")
     hours = a.hours
     if a.until:

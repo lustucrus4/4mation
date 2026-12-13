@@ -92,7 +92,8 @@ FULL = dict(workers=4, games_per_iter=1536, batch=128, sims=400, window=1_500_00
             tb2_first_steps=20000)
 # Mode professeur : un gros réseau (lent) joue l'auto-jeu ; l'élève (taille de jeu) en est distillé.
 PROF = dict(prof=dict(blocks=15, ch=192), prof_init_steps=30000, prof_steps=6000, kd_steps=8000, kd_weight=0.5,
-            juge_games=0, juge_ref="gen_016.pt", gauntlet=True, gauntlet_procs=3)
+            juge_games=0, juge_ref="gen_016.pt", gauntlet=True, gauntlet_procs=6,
+            promote=0.525)  # marge d'erreur mesurée ~1,5 point (parties appariées) ; le tournoi de vérification reste obligatoire
 LOW = dict(workers=2, labelers=1, distill_window=1_500_000, l6_defer=True)  # pendant le calcul de la base
 TEST = dict(workers=2, games_per_iter=32, batch=16, sims=50, window=600_000, steps=300,
             arena_games=20, arena_sims=50, promote=0.55, max_acc_drop=0.005, max_juste_drop=0.005,

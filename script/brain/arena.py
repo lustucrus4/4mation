@@ -42,9 +42,10 @@ def make_openings(n_pairs, rng, plies=2):
 
 
 class ArenaGame:
-    def __init__(self, opening, x_is_a):
-        self.board = np.zeros((7, 7), dtype=np.int8)
-        self.player, self.lm = 1, None
+    def __init__(self, opening, x_is_a, start=None):
+        """start : position de départ (plateau, joueur au trait, dernier coup), sinon plateau vide."""
+        self.board = np.zeros((7, 7), dtype=np.int8) if start is None else start[0].copy()
+        self.player, self.lm = (1, None) if start is None else (start[1], start[2])
         self.x_is_a = x_is_a
         self.winner = None
         self.done = False
@@ -69,13 +70,16 @@ class ArenaGame:
         return (self.player == 1) == self.x_is_a
 
 
-def play_match(ev_a, ev_b, n_games, sims, oracle, rng, log=None):
-    """Retourne le bilan du point de vue de A."""
-    ops = make_openings(max(1, n_games // 2), rng)
+def play_match(ev_a, ev_b, n_games, sims, oracle, rng, log=None, starts=None):
+    """Retourne le bilan du point de vue de A. starts : positions de départ imposées
+    (balanced.starts), chacune jouée dans les deux sens ; sinon ouvertures au hasard."""
     games = []
-    for op in ops:
-        games.append(ArenaGame(op, True))
-        games.append(ArenaGame(op, False))
+    if starts is not None:
+        for st in starts:
+            games += [ArenaGame([], True, st), ArenaGame([], False, st)]
+    else:
+        for op in make_openings(max(1, n_games // 2), rng):
+            games += [ArenaGame(op, True), ArenaGame(op, False)]
 
     def settle(g):
         if g.root.terminal:
@@ -115,7 +119,10 @@ def play_match(ev_a, ev_b, n_games, sims, oracle, rng, log=None):
             l += 1
             l_x += g.x_is_a; l_o += not g.x_is_a
     n = len(games)
-    return {"parties": n, "victoires": w, "nulles": d, "defaites": l,
+    pts = [0.5 if g.winner == 0 else float(g.winner == (1 if g.x_is_a else 2)) for g in games]
+    pairs = np.array(pts).reshape(-1, 2).mean(1)  # les deux parties d'une même ouverture
+    return {"parties": n, "erreur_type": round(float(pairs.std() / np.sqrt(len(pairs))), 4),
+            "paires_decisives": int((pairs != 0.5).sum()), "victoires": w, "nulles": d, "defaites": l,
             "score": round((w + 0.5 * d) / n, 4),
             "victoires_avec_X": w_x, "victoires_avec_O": w_o,
             "defaites_avec_X": l_x, "defaites_avec_O": l_o}

@@ -118,7 +118,7 @@ def _play(task):
             mine = 1 if me_x else 2
             out.append({"x": me_x, "r": "nulle" if winner == 0 else ("victoire" if winner == mine else "defaite"),
                         "ouverture": opening})
-    return name, out
+    return task, out
 
 
 def summarize(games):
@@ -152,12 +152,30 @@ def run(ck, out, procs=4, threads=2, t=1.0, tmax=2.0, chunk=5, log=print, baseli
     tasks.sort(key=lambda x: x[0].startswith("gen"))  # bots du site d'abord (un seul chargement du moteur)
     t0 = time.time()
     res = {name: [] for name, _ in opp}
+    # Reprise après coupure : chaque lot joué est écrit au fur et à mesure.
+    part = Path(out).with_suffix(".partiel.jsonl")
+    tag = f"{Path(ck).resolve()}|{Path(ck).stat().st_mtime_ns}|{t}|{tmax}"
+    done = set()
+    if part.exists():
+        for line in part.read_text(encoding="utf-8").splitlines():
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue  # ligne coupée par un arrêt brutal
+            key = tuple(d["lot"])
+            if d["tag"] == tag and key in set(tasks) and key not in done:
+                done.add(key)
+                res[key[0]] += d["parties"]
+        tasks = [x for x in tasks if x not in done]
+        log(f"Reprise du tournoi : {len(done)} lots déjà joués")
     ctx = get_context("spawn")
     log(f"Tournoi de vérification : {Path(ck).stem} contre {len(opp)} adversaires, "
         f"{sum(n // 2 * 2 for _, n in opp)} parties, {procs} processus")
     with ctx.Pool(procs, initializer=_init, initargs=(str(ck), threads, t, tmax)) as pool:
-        for k, (name, games) in enumerate(pool.imap_unordered(_play, tasks)):
-            res[name] += games
+        for k, (task, games) in enumerate(pool.imap_unordered(_play, tasks)):
+            res[task[0]] += games
+            with open(part, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"tag": tag, "lot": list(task), "parties": games}) + "\n")
             if (k + 1) % 10 == 0:
                 log(f"  {k + 1}/{len(tasks)} lots joués ({(time.time() - t0) / 60:.0f} min)")
     table = {name: summarize(gs) for name, gs in res.items()}

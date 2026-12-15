@@ -29,6 +29,8 @@ export interface SavedGameSummary {
 }
 
 export interface UserProfile {
+  /** Compte admin (ADMIN_USERS côté API) : voit le contenu « développement ». */
+  is_admin?: boolean;
   user: {
     id: number;
     lab211_id: string;
@@ -53,6 +55,7 @@ export function fetchProfile(): Promise<UserProfile> {
     rating: d.rating,
     rating_online: d.rating_online,
     recent_games: d.recent_games,
+    is_admin: d.is_admin ?? false,
   }));
 }
 

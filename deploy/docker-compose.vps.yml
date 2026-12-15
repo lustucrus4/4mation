@@ -16,6 +16,8 @@ services:
 
       DEPLOY_REF: ${DEPLOY_REF:-master}
       SOLVER_WORKER_TOKEN: ${SOLVER_WORKER_TOKEN:-}
+      # identifiants Lab211 des admins (voir deploy/.env.example)
+      ADMIN_USERS: ${ADMIN_USERS:-}
 
       PYTHONPATH: /app:/app/script
 

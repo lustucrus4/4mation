@@ -40,6 +40,8 @@ jobs:
         run: python scripts/check_bot_arena.py
       - name: Statut prouvé des positions
         run: python scripts/check_position_status.py
+      - name: Contenu développement réservé aux admins
+        run: python scripts/check_admin_routes.py
       - name: Cerveau (sans ses fichiers, seules les vérifications de base tournent)
         run: python scripts/check_brain_site.py
 

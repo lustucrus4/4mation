@@ -26,12 +26,16 @@ interface StoredMoveMeta {
   displayPercent: number | null;
   winRatePlayed: number;
   winRateBest: number;
+  /** Coup conseillé et ses raisons, gardés quand le coup joué n'était pas le meilleur. */
+  bestMove: { row: number; col: number } | null;
+  bestReasons: string[];
 }
 
 function toSnapshot(analysis: AnalysisView): AnalysisSnapshot {
   return {
     winRateP1: analysis.winRateP1,
     bestMove: analysis.bestMove,
+    explanation: analysis.explanation ?? [],
     rates: analysis.rates,
   };
 }
@@ -95,6 +99,8 @@ export function useLearningReview(
         let winRatePlayed = 0.5;
         let winRateBest = 0.5;
         let wrBefore = 0.5;
+        let bestMove: { row: number; col: number } | null = null;
+        let bestReasons: string[] = [];
 
         if (isHuman && humanTurnAnalysisRef.current) {
           const snap = humanTurnAnalysisRef.current;
@@ -104,6 +110,10 @@ export function useLearningReview(
           displayPercent = Math.round(c.accuracy ?? 0);
           winRatePlayed = c.winRatePlayed;
           winRateBest = c.winRateBest;
+          if (c.classification !== "best" && c.classification !== "excellent") {
+            bestMove = snap.bestMove;
+            bestReasons = snap.explanation ?? [];
+          }
         }
 
         additions.push({
@@ -116,6 +126,8 @@ export function useLearningReview(
           displayPercent,
           winRatePlayed,
           winRateBest,
+          bestMove,
+          bestReasons,
         });
 
         graphAdds.push({

@@ -6,6 +6,7 @@ import GameOverOverlay from "../components/game/GameOverOverlay";
 import RuleDiagram from "../components/learn/RuleDiagram";
 import { trainerLegendDiagram } from "../components/learn/diagrams";
 import EvalGraph from "../components/review/EvalGraph";
+import MoveReasons from "../components/review/MoveReasons";
 import MoveHistoryList from "../components/review/MoveHistoryList";
 import MoveNavigator from "../components/review/MoveNavigator";
 import Card from "../components/ui/Card";
@@ -183,6 +184,11 @@ export default function TrainerPage() {
                 Joué : {Math.round(review.currentStored.winRatePlayed * 100)} % · Meilleur :{" "}
                 {Math.round(review.currentStored.winRateBest * 100)} %
               </p>
+              <MoveReasons
+                best={review.currentStored.bestMove}
+                bestReasons={review.currentStored.bestReasons}
+                title="Il fallait jouer"
+              />
             </Card>
           )}
 
@@ -194,6 +200,20 @@ export default function TrainerPage() {
             exact={displayAnalysis?.exact ?? false}
             positionStatus={displayAnalysis?.positionStatus}
           />
+
+          {displayAnalysis?.explanation &&
+            displayAnalysis.explanation.length > 0 &&
+            state &&
+            !state.is_terminal &&
+            review.isAtLive && (
+              <Card className="!py-3">
+                <MoveReasons
+                  best={displayAnalysis.bestMove}
+                  bestReasons={displayAnalysis.explanation}
+                  title="Coup conseillé"
+                />
+              </Card>
+            )}
 
           {review.curve.length >= 2 && (
             <EvalGraph

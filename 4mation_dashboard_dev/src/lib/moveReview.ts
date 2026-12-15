@@ -4,6 +4,7 @@ export interface AnalysisSnapshot {
   winRateP1: number;
   bestMove: { row: number; col: number } | null;
   rates: Record<string, number>;
+  explanation?: string[];
 }
 
 const THRESHOLDS: [MoveClassification, number][] = [

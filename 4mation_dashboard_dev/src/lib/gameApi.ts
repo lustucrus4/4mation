@@ -59,6 +59,8 @@ export interface WdlP1 {
 
 export interface Analysis {
   wdl_p1?: WdlP1;
+  /** Pourquoi le meilleur coup est bon (phrases prêtes à afficher). */
+  explanation?: string[];
   moves?: AnalysisMove[];
   best_move?: [number, number] | null;
   win_rate_p1?: number;

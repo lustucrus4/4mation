@@ -85,6 +85,9 @@ export interface ReviewMove {
   win_rate_before: number;
   /** Chances X / nul / O de la position avant ce coup (cerveau ou preuve). */
   wdl_before_p1?: WdlP1 | null;
+  /** Pourquoi le meilleur coup était bon / ce qui cloche avec le coup joué. */
+  best_reasons?: string[];
+  played_reasons?: string[];
   win_rate_played: number;
   win_rate_best: number;
   best_move: [number, number] | null;

@@ -21,6 +21,7 @@ from api.services.coach_move_resolver import choose_coach_move
 from api.services.tablebase_lookup import get_tablebase_lookup
 from api.services.brain_bot import best_analysis as brain_best_analysis
 from api.services.brain_bot import wdl_p1_of
+from api.services.move_explain import explain_best
 
 from api.routes.session_utils import get_session_id, json_with_session
 
@@ -547,6 +548,16 @@ def api_analyze():
     analysis["current_player"] = cp
     analysis["win_rate_p1"] = pwr if cp == 1 else 1.0 - pwr
     analysis["wdl_p1"] = wdl_p1_of(analysis, cp)
+    best = analysis.get("best_move")
+    if isinstance(best, (list, tuple)) and len(best) == 2:
+        info = next((m for m in analysis.get("moves") or []
+                     if int(m["row"]) == int(best[0]) and int(m["col"]) == int(best[1])), None)
+        try:
+            analysis["explanation"] = explain_best(
+                state.board, cp, last_move, best, info, bool(analysis.get("exact"))
+            )
+        except Exception:  # une explication ne doit jamais casser l'analyse
+            analysis["explanation"] = []
 
     return jsonify({
 

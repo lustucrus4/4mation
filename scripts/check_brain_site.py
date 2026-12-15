@@ -50,6 +50,25 @@ check(w == {"p1": 0.0, "draw": 1.0, "p2": 0.0}, "nulle prouvée -> barre 100 % n
 w = brain_bot.wdl_p1_of({"exact": True, "moves": [{"win_rate": 1.0}]}, 2)
 check(w["p2"] == 1.0 and w["p1"] == 0.0, "gain prouvé du joueur 2 -> barre 100 % O")
 
+from api.services.move_explain import explain_best, explain_played  # noqa: E402
+
+eb = np.zeros((7, 7), dtype=np.int8)
+eb[3, 1:4] = 1
+eb[2, 2] = 2
+eb[4, 4] = 2
+r = explain_best(eb, 1, (2, 4), (3, 4))
+check(r and "gagne tout de suite" in r[0], "explication : victoire immédiate")
+r = explain_best(eb, 2, (3, 3), (3, 4))
+check(any("Bloque" in x for x in r), "explication : blocage d'un alignement")
+r = explain_played(eb, 2, (3, 3), (4, 3), (3, 4))
+check(any("gagner tout de suite" in x for x in r) and any("bloquer en (4,5)" in x for x in r),
+      "explication du coup joué : laisse gagner, il fallait bloquer")
+dt = np.zeros((7, 7), dtype=np.int8)
+dt[3, 2] = dt[3, 3] = dt[2, 4] = dt[1, 4] = 1
+dt[0, 0] = dt[6, 6] = dt[6, 0] = dt[0, 6] = 2
+r = explain_best(dt, 1, None, (3, 4))
+check(any("Double menace" in x for x in r) or "gagne tout de suite" in r[0], "explication : double menace")
+
 if not brain_bot.is_available():
     print("Fichiers du cerveau absents : vérifications du cerveau sautées.")
     sys.exit(1 if failures else 0)

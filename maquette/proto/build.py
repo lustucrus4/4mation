@@ -10,7 +10,7 @@ print('ok')
 import json, os, re
 H = {"Accueil": 910, "Jouer": 1160, "EnLigne": 990, "Apprendre": 760, "Regles": 4150, "Lecons": 960, "Lecon": 1660,
      "Puzzles": 1030, "MesErreurs": 1100, "Entraineur": 1380, "Ouvertures": 1000, "Analyser": 990, "Revue": 1790,
-     "Profil": 1030, "Introuvable": 560, "ProfilAdmin": 1270, "Coulisses": 950, "Solveur": 1230}
+     "Profil": 1030, "Introuvable": 560, "ProfilAdmin": 1230, "Coulisses": 950, "Solveur": 1230}
 T = {"Accueil": "Accueil", "Jouer": "Jouer contre l'IA", "EnLigne": "Jouer en ligne", "Apprendre": "Apprendre",
      "Regles": "Règles", "Lecons": "Leçons", "Lecon": "Une leçon", "Puzzles": "Puzzles", "MesErreurs": "Mes erreurs",
      "Entraineur": "Entraîneur", "Ouvertures": "Ouvertures", "Analyser": "Analyser", "Revue": "Revue de partie",

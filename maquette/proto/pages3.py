@@ -144,7 +144,6 @@ def profil(admin=False):
 <div>{kicker("Profil")}
 {h1(who)}
 <p style="margin: 6px 0 0; font-size: 15px; color: {MUT}">{mail}</p></div>
-{btn("Se déconnecter", "secondary")}
 </div>
 {section(admin_links(), mt=28) if admin else ""}
 {section(f"""{h2("Contre l’IA")}
@@ -155,7 +154,7 @@ def profil(admin=False):
 {history(GAMES[:4])}""", mt=24)}
 </div>'''
     name = "ProfilAdmin" if admin else "Profil"
-    html = page(name, "profil", "Profil", body, 900, admin=admin)
+    html = page(name, "profil", None, body, 900, admin=admin, band=False)
     preview(name, html)
 
 
@@ -178,7 +177,7 @@ def coulisses():
 <thead><tr>{th("Étape", 0)}{th("Auto-jeu (J1)", 1)}{th("Contre niveau 3", 2)}{th("Contre niveau 5", 3)}{th("Parties/s", 4)}</tr></thead>
 <tbody>{row("184 000", "53 %", "96 %", "71 %", "412")}{row("180 000", "52 %", "95 %", "69 %", "409")}{row("176 000", "54 %", "95 %", "66 %", "415")}{row("172 000", "53 %", "93 %", "64 %", "411")}{row("168 000", "55 %", "92 %", "61 %", "408")}</tbody>
 </table></div>""", mt=28)}'''
-    html = page("Coulisses", "entraînement du cerveau", "Admin", body, 760, admin=True)
+    html = page("Coulisses", "entraînement du cerveau", None, body, 760, admin=True)
     preview("Coulisses", html)
 
 
@@ -216,7 +215,7 @@ def solveur():
 <ul style="margin: 16px 0 0; padding: 0; list-style: none; border-bottom: 1px solid {LINE}; max-width: 900px">{wrow("poste-1", 32, "20:41")}{wrow("serveur-a", 32, "20:42")}{wrow("serveur-b", 32, "20:42")}</ul>""", mt=28)}
 {section(f"""{h2("Derniers coups calculés")}
 <ul style="margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px">{minis}</ul>""", mt=28)}'''
-    html = page("Solveur", "avancement du solveur", "Admin", body, 1200, admin=True)
+    html = page("Solveur", "avancement du solveur", None, body, 1200, admin=True)
     preview("Solveur", html)
 
 

@@ -16,17 +16,44 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
          '<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=Saira:wght@400;500;600&amp;'
          'family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">')
 
-NAV = [("Jouer", "Jouer.dc.html"), ("Apprendre", "Apprendre.dc.html"),
-       ("Analyser", "Analyser.dc.html"), ("Profil", "Profil.dc.html")]
+NAV = [("Jouer", "Jouer.dc.html"), ("Apprendre", "Apprendre.dc.html"), ("Analyser", "Analyser.dc.html")]
+HOVER = "#221E52"
+
+
+def account_menu(admin=False):
+    """Menu du compte : le pseudo ouvre une liste (profil, raccourcis, administration, déconnexion)."""
+    name = "Lucien" if admin else "Paul"
+    prof = "ProfilAdmin.dc.html" if admin else "Profil.dc.html"
+    row = f"display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: {TX}; font-size: 15px; font-weight: 400"
+    item = lambda label, href: f'<a href="{href}" style="{row}; text-decoration: none">{label}</a>'
+    sep = f'<div aria-hidden="true" style="height: 1px; margin: 6px 0; background: {LINE2}"></div>'
+    adm = ""
+    if admin:
+        adm = (sep + f'<p style="margin: 0; padding: 8px 12px 2px; font-family: {MONO}; font-size: 12px; letter-spacing: 1px; color: {WARN}">ADMINISTRATION</p>'
+               + item("Entraînement du cerveau", "Coulisses.dc.html") + item("Avancement du solveur", "Solveur.dc.html"))
+    badge = (f'<span style="font-family: {MONO}; font-size: 13px; color: {WARN}">admin</span>' if admin
+             else f'<span style="font-family: {MONO}; font-size: 13px; color: {MUT}">1540 Elo</span>')
+    chevron = ('<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="flex: 0 0 auto">'
+               '<path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>')
+    return f'''<details style="position: relative; margin-left: auto">
+<summary style="display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px 0 14px; border: 1px solid {NEUT}; border-radius: 6px; color: {TX}; font-size: 15px; font-weight: 500; list-style: none; cursor: pointer; user-select: none"><span>{name}</span>{badge}{chevron}</summary>
+<div style="position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 264px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 6px; border: 1px solid {LINE2}; border-radius: 10px; background: {PANEL}; box-shadow: 0 16px 40px rgba(5, 4, 16, 0.6)">
+<div style="padding: 8px 12px 10px"><p style="margin: 0; font-size: 16px; font-weight: 600">{name}</p>
+<p style="margin: 6px 0 0; display: flex; justify-content: space-between; font-size: 14px; color: {MUT}"><span>Elo contre l’IA</span><span style="font-family: {MONO}; color: {TX2}">1540</span></p>
+<p style="margin: 2px 0 0; display: flex; justify-content: space-between; font-size: 14px; color: {MUT}"><span>Elo en ligne</span><span style="font-family: {MONO}; color: {TX2}">1480</span></p></div>
+{sep}
+{item("Profil", prof)}{item("Mes parties", "Analyser.dc.html")}{item("Mes erreurs à rejouer", "MesErreurs.dc.html")}
+{adm}
+{sep}
+<button type="button" style="{row}; width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer">Se déconnecter</button>
+</div>
+</details>'''
 
 
 def header(active=None, admin=False):
-    """En-tête commun. admin=True : vue d'un compte administrateur (entrée « Admin » en plus)."""
+    """En-tête commun. admin=True : vue d'un compte administrateur (entrées en plus dans le menu du compte)."""
     links = []
-    nav = [(l, "ProfilAdmin.dc.html" if admin and l == "Profil" else h) for l, h in NAV]
-    if admin:
-        nav.append(("Admin", "Coulisses.dc.html"))
-    for label, href in nav:
+    for label, href in NAV:
         if label == active:
             links.append(f'<a href="{href}" style="padding: 12px 12px; color: {TX}; text-decoration: none; '
                          f'box-shadow: inset 0 -2px 0 {TX}">{label}</a>')
@@ -41,7 +68,7 @@ def header(active=None, admin=False):
 <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 500">
 {chr(10).join(links)}
 </nav>
-<a href="{'ProfilAdmin' if admin else 'Profil'}.dc.html" style="margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid {NEUT}; border-radius: 6px; color: {TX}; font-size: 15px; font-weight: 500; text-decoration: none"><span>{'Lucien' if admin else 'Paul'}</span><span style="font-family: {MONO}; font-size: 13px; color: {WARN if admin else MUT}">{'admin' if admin else '1540 Elo'}</span></a>
+{account_menu(admin)}
 </div>
 </header>'''
 
@@ -63,7 +90,7 @@ def footer():
 </footer>'''
 
 
-def page(name, title, active, body, h, script=None, extra_css="", admin=False):
+def page(name, title, active, body, h, script=None, extra_css="", admin=False, band=None):
     """Écrit project/<name>.dc.html et l'aperçu statique."""
     script = script or "class Component extends DCLogic {\n  renderVals() { return {}; }\n}"
     props = json.dumps({"$preview": {"width": 1280, "height": h}}, separators=(',', ':'))
@@ -81,11 +108,14 @@ def page(name, title, active, body, h, script=None, extra_css="", admin=False):
 <style>
 body{{margin:0;background:{BG}}}
 a{{color:{MUT}}}a:hover{{color:{TX}}}
+summary::-webkit-details-marker{{display:none}}
+details[open]>summary{{border-color:{TX} !important}}
+details>div a:hover,details>div button:hover{{background:{HOVER} !important}}
 {extra_css}</style>
 </helmet>
 <div style="min-height: 100vh; box-sizing: border-box; background: {BG}; color: {TX}; font-family: 'Saira', sans-serif; display: flex; flex-direction: column">
 {header(active, admin)}
-{admin_band() if admin else ""}
+{admin_band() if (admin if band is None else band) else ""}
 <main style="flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px">
 {body}
 </main>

@@ -13,6 +13,9 @@
 <style>
 body{margin:0;background:#120F2B}
 a{color:#B4AFE0}a:hover{color:#F4F2FF}
+summary::-webkit-details-marker{display:none}
+details[open]>summary{border-color:#F4F2FF !important}
+details>div a:hover,details>div button:hover{background:#221E52 !important}
 </style>
 </helmet>
 <div style="min-height: 100vh; box-sizing: border-box; background: #120F2B; color: #F4F2FF; font-family: 'Saira', sans-serif; display: flex; flex-direction: column">
@@ -26,20 +29,29 @@ a{color:#B4AFE0}a:hover{color:#F4F2FF}
 <a href="Jouer.dc.html" style="padding: 12px 12px; text-decoration: none">Jouer</a>
 <a href="Apprendre.dc.html" style="padding: 12px 12px; text-decoration: none">Apprendre</a>
 <a href="Analyser.dc.html" style="padding: 12px 12px; text-decoration: none">Analyser</a>
-<a href="ProfilAdmin.dc.html" style="padding: 12px 12px; color: #F4F2FF; text-decoration: none; box-shadow: inset 0 -2px 0 #F4F2FF">Profil</a>
-<a href="Coulisses.dc.html" style="padding: 12px 12px; text-decoration: none">Admin</a>
 </nav>
-<a href="ProfilAdmin.dc.html" style="margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid #4A4590; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 500; text-decoration: none"><span>Lucien</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #FFC857">admin</span></a>
+<details style="position: relative; margin-left: auto">
+<summary style="display: flex; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px 0 14px; border: 1px solid #4A4590; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 500; list-style: none; cursor: pointer; user-select: none"><span>Lucien</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #FFC857">admin</span><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" style="flex: 0 0 auto"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></summary>
+<div style="position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 264px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 6px; border: 1px solid #2F2B66; border-radius: 10px; background: #17143A; box-shadow: 0 16px 40px rgba(5, 4, 16, 0.6)">
+<div style="padding: 8px 12px 10px"><p style="margin: 0; font-size: 16px; font-weight: 600">Lucien</p>
+<p style="margin: 6px 0 0; display: flex; justify-content: space-between; font-size: 14px; color: #B4AFE0"><span>Elo contre l’IA</span><span style="font-family: 'JetBrains Mono', monospace; color: #D5D1F2">1540</span></p>
+<p style="margin: 2px 0 0; display: flex; justify-content: space-between; font-size: 14px; color: #B4AFE0"><span>Elo en ligne</span><span style="font-family: 'JetBrains Mono', monospace; color: #D5D1F2">1480</span></p></div>
+<div aria-hidden="true" style="height: 1px; margin: 6px 0; background: #2F2B66"></div>
+<a href="ProfilAdmin.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 400; text-decoration: none">Profil</a><a href="Analyser.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 400; text-decoration: none">Mes parties</a><a href="MesErreurs.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 400; text-decoration: none">Mes erreurs à rejouer</a>
+<div aria-hidden="true" style="height: 1px; margin: 6px 0; background: #2F2B66"></div><p style="margin: 0; padding: 8px 12px 2px; font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 1px; color: #FFC857">ADMINISTRATION</p><a href="Coulisses.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 400; text-decoration: none">Entraînement du cerveau</a><a href="Solveur.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 400; text-decoration: none">Avancement du solveur</a>
+<div aria-hidden="true" style="height: 1px; margin: 6px 0; background: #2F2B66"></div>
+<button type="button" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 400; width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer">Se déconnecter</button>
+</div>
+</details>
 </div>
 </header>
-<div style="border-bottom: 1px solid #2A2658; background: #17143A"><p style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 8px clamp(16px, 3vw, 40px); font-size: 14px; color: #B4AFE0"><span style="margin-right: 10px; font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 1px; color: #FFC857">ADMIN</span>Page réservée aux comptes administrateurs. Les autres joueurs ne voient ni cette page ni ses liens.</p></div>
+
 <main style="flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px">
 <div style="max-width: 900px">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
 <div><p style="margin: 0px 0 0; font-size: 14px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: #B4AFE0">Profil</p>
 <h1 style="margin: 8px 0 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 28px; line-height: 1.25; letter-spacing: 1px">LUCIEN</h1>
 <p style="margin: 6px 0 0; font-size: 15px; color: #B4AFE0">lucien@exemple.fr</p></div>
-<button type="button" style="display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; min-height: 46px; padding: 0 22px; border-radius: 6px; font: inherit; font-size: 16px; cursor: pointer; text-decoration: none; box-sizing: border-box; border: 1px solid #4A4590; background: transparent; color: #F4F2FF; font-weight: 500" >Se déconnecter</button>
 </div>
 <div style="margin-top: 28px; padding-top: 18px; border-top: 1px solid #2A2658"><h2 style="margin: 0px 0 0; font-size: 14px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: #B4AFE0">Administration</h2><p style="margin: 6px 0 0; font-size: 14px; color: #8E88C8">Visible uniquement sur les comptes administrateurs.</p><div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 12px"><a href="Coulisses.dc.html" style="flex: 1 1 260px; display: block; padding: 16px 18px; border: 1px solid #2F2B66; border-radius: 10px; color: #F4F2FF; text-decoration: none"><span style="display: block; font-size: 17px; font-weight: 600">Entraînement du cerveau</span><span style="display: block; margin-top: 4px; font-size: 15px; color: #B4AFE0">Auto-jeu en cours, mesures contre les niveaux.</span></a><a href="Solveur.dc.html" style="flex: 1 1 260px; display: block; padding: 16px 18px; border: 1px solid #2F2B66; border-radius: 10px; color: #F4F2FF; text-decoration: none"><span style="display: block; font-size: 17px; font-weight: 600">Avancement du solveur</span><span style="display: block; margin-top: 4px; font-size: 15px; color: #B4AFE0">Positions résolues, vitesse, machines de calcul.</span></a></div></div>
 <div style="margin-top: 28px; padding-top: 18px; border-top: 1px solid #2A2658"><h2 style="margin: 0px 0 0; font-size: 14px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: #B4AFE0">Contre l’IA</h2>
@@ -78,7 +90,7 @@ a{color:#B4AFE0}a:hover{color:#F4F2FF}
 </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1270}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1230}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

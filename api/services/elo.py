@@ -29,7 +29,7 @@ BOT_ELO: dict[str, int] = {
     "brain_1": 1280,
     "brain_2": 1600,
     "brain_3": 1830,
-    "brain_4": 2100,
+    "brain_4": 2000,
     "brain_5": 2200,
 }
 

@@ -462,9 +462,9 @@ class BotRegistry:
                                 top_k=0 if k >= 49 else k, miss_win=round(mw, 3),
                                 miss_block=round(mb, 3), use_books=False, use_tablebase=False,
                                 solve_max=0)
-        if elo < 2150:
-            # entre Difficile (1830) et Hardcore (2100) : la recherche grandit de 8 à 64 simulations
-            f = min(1.0, (elo - cls._AUTO_SEARCH_FROM) / (2100 - cls._AUTO_SEARCH_FROM))
+        if elo < 2100:
+            # entre Difficile (1830) et Hardcore (2000) : la recherche grandit de 8 à 64 simulations
+            f = min(1.0, (elo - cls._AUTO_SEARCH_FROM) / (2000 - cls._AUTO_SEARCH_FROM))
             return dict(sims=int(round(8 + f * 56)), use_books=False, use_tablebase=True,
                         solve_max=12 if f >= 0.5 else 8)
         return {}

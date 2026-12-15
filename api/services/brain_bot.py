@@ -50,8 +50,17 @@ def is_available() -> bool:
     return True
 
 
+def _pack_key(key: bytes) -> bytes:
+    """Clé de livre de 51 octets -> 14 octets (voir script/brain/export_site.pack_keys)."""
+    k = bytes(key[:49]) + b"\0\0\0"  # 49 cases complétées à 52
+    cells = bytes(
+        (k[i] << 6) | (k[i + 1] << 4) | (k[i + 2] << 2) | k[i + 3] for i in range(0, 52, 4)
+    )
+    return cells + bytes([((key[49] - 1) << 6) | key[50]])
+
+
 class _SortedTable:
-    """Clés triées (n, 51) en mmap ; .get(clé) -> coup ou None (recherche dichotomique)."""
+    """Clés triées (n, 14 empaquetées ou 51 brutes) en mmap ; .get(clé) -> coup ou None."""
 
     def __init__(self, keys_path: Path, moves_path: Path):
         self.keys = np.load(keys_path, mmap_mode="r")
@@ -59,6 +68,8 @@ class _SortedTable:
         self.moves = np.load(moves_path, mmap_mode="r")
 
     def get(self, key: bytes) -> Optional[int]:
+        if self.keys.shape[1] == 14:
+            key = _pack_key(key)
         k = np.frombuffer(key, dtype=f"V{len(key)}")[0]
         i = int(np.searchsorted(self.view, k))
         if i < len(self.view) and self.view[i] == k:
@@ -76,9 +87,30 @@ def _book(name: str):
 
 
 def _default_tablebase() -> Optional[Path]:
-    env = os.environ.get("BRAIN_TABLEBASE") or os.environ.get("ENGINE_TABLEBASE")
+    env = (os.environ.get("BRAIN_TABLEBASE") or os.environ.get("ENGINE_TABLEBASE")
+           or os.environ.get("TABLEBASE_DB_PATH"))
     p = Path(env) if env else REPO_ROOT / "script" / "solver" / "data" / "tablebase.db"
     return p if p.exists() else None
+
+
+_evaluator = None
+_evaluator_lock = threading.Lock()
+
+
+def shared_evaluator():
+    """Une seule session ONNX par processus, partagée par tous les niveaux et l'analyse.
+
+    (onnxruntime accepte des appels concurrents sur une même session.) BRAIN_THREADS fils de
+    calcul par appel : 1 sur le serveur, pour qu'une partie occupe un cœur au plus.
+    """
+    global _evaluator
+    with _evaluator_lock:
+        if _evaluator is None:
+            from fast import OnnxEvaluator
+
+            _evaluator = OnnxEvaluator(brain_dir() / "cerveau.onnx",
+                                       int(os.environ.get("BRAIN_THREADS", "2")))
+    return _evaluator
 
 
 class BrainBot:
@@ -86,21 +118,29 @@ class BrainBot:
 
     def __init__(self, time_s: Optional[float] = None, time_max_s: Optional[float] = None,
                  sims: Optional[int] = None, use_books: bool = True, temperature: float = 0.0,
-                 random_rate: float = 0.0, solve_max: int = 16, use_tablebase: bool = True):
+                 random_rate: float = 0.0, solve_max: int = 16, use_tablebase: bool = True,
+                 top_k: int = 0, miss_win: float = 0.0, miss_block: float = 0.0):
         """Réglages de force (niveaux bridés) :
 
         sims=0 : pas de recherche, coup tiré dans la politique du réseau (`temperature`,
         0 = le coup préféré) ; sims>0 : recherche à nombre fixe de simulations ; sinon au temps.
         random_rate : part de coups joués au hasard. use_books / use_tablebase / solve_max :
         preuves, base de fins de partie et résolution exacte des fins (0 = désactivée).
+
+        Jeu « humain » (niveaux faibles, sims=0) : plutôt que des coups au hasard, des erreurs
+        plausibles. top_k : on ne choisit que parmi les k coups que l'intuition préfère ;
+        miss_win / miss_block : probabilité de ne pas voir sa victoire immédiate / la victoire
+        immédiate adverse à bloquer (sinon on la joue toujours, comme un joueur attentif).
         """
         from endgame import EndgameSolver
-        from fast import OnnxEvaluator
         from mcts import TablebaseOracle
         from player import BrainPlayer
 
         self.temperature = temperature
         self.random_rate = random_rate
+        self.top_k = int(top_k)
+        self.miss_win = float(miss_win)
+        self.miss_block = float(miss_block)
         self.policy_only = sims == 0
         threads = int(os.environ.get("BRAIN_THREADS", "2"))
         t = float(time_s if time_s is not None else os.environ.get("BRAIN_TIME_S", "1.0"))
@@ -110,7 +150,7 @@ class BrainBot:
         tb = _default_tablebase() if use_tablebase else None
         self.oracle = TablebaseOracle(str(tb) if tb else None, cache_size=100_000)
         self.player = BrainPlayer(
-            OnnxEvaluator(brain_dir() / "cerveau.onnx", threads), self.oracle, sims=sims or 400,
+            shared_evaluator(), self.oracle, sims=sims or 400,
             solve_max=solve_max, proofbook=_book("preuves") if use_books else None,
             nonloss=_book("non_perte") if use_books else None, time_target=t, time_max=tmax)
         self.player.solver = EndgameSolver(cache_size=300_000, max_nodes=3_000_000)
@@ -137,6 +177,10 @@ class BrainBot:
         if self.random_rate > 0 and self.rng.random() < self.random_rate:
             return tuple(valid[int(self.rng.integers(len(valid)))])
         board, player, last = self._position(engine)
+        if self.policy_only and (self.top_k or self.miss_win or self.miss_block):
+            tactic = self._tactic(board, player, valid)
+            if tactic is not None:
+                return tactic
         with self._lock:
             if self.policy_only:
                 mv = self._policy_move(board, player, last)
@@ -169,12 +213,28 @@ class BrainBot:
         legal = legal_mask(board, player, last).reshape(-1)
         _, logits, _ = p.ev(encode_planes(board, player, last)[None])
         lg = np.where(legal, logits[0].reshape(-1), -np.inf)
+        if self.top_k and self.top_k < int(legal.sum()):
+            cut = np.sort(lg[np.isfinite(lg)])[-self.top_k]
+            lg = np.where(lg >= cut, lg, -np.inf)
         if self.temperature <= 1e-6:
             return int(np.argmax(lg))
         z = (lg - lg.max()) / self.temperature
         pr = np.exp(z)
         pr /= pr.sum()
         return int(self.rng.choice(49, p=pr))
+
+    def _tactic(self, board, player, valid) -> Optional[Tuple[int, int]]:
+        """Victoire immédiate, sinon blocage de la victoire adverse — sauf « distraction »."""
+        from api.services.move_explain import _wins
+
+        opp = 2 if player == 1 else 1
+        wins = [m for m in valid if _wins(board, m[0], m[1], player)]
+        if wins and self.rng.random() >= self.miss_win:
+            return tuple(wins[int(self.rng.integers(len(wins)))])
+        blocks = [m for m in valid if _wins(board, m[0], m[1], opp)]
+        if blocks and not wins and self.rng.random() >= self.miss_block:
+            return tuple(blocks[int(self.rng.integers(len(blocks)))])
+        return None
 
     def last_info(self) -> Dict[str, Any]:
         return dict(self.player.last)
@@ -189,10 +249,7 @@ def _get_analyzer():
     global _analyzer
     with _analyzer_lock:
         if _analyzer is None:
-            from fast import OnnxEvaluator
-
-            _analyzer = (OnnxEvaluator(brain_dir() / "cerveau.onnx", int(os.environ.get("BRAIN_THREADS", "2"))),
-                         threading.Lock())
+            _analyzer = (shared_evaluator(), threading.Lock())
     return _analyzer
 
 

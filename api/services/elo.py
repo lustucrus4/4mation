@@ -24,11 +24,12 @@ BOT_ELO: dict[str, int] = {
     "level_5": 1750,
     "level_6": 1855,
     # Échelle « cerveau » : estimations tirées des matchs de calibrage contre l'échelle
-    # ci-dessus et entre niveaux voisins (script/brain/levels_calib.py, 15/12/2026).
-    "brain_1": 1320,
-    "brain_2": 1580,
-    "brain_3": 1930,
-    "brain_4": 2100,
+    # ci-dessus et entre niveaux voisins (script/brain/levels_calib.py, puis jeu « humain »
+    # des 3 premiers niveaux recalibré le 15/12/2026).
+    "brain_1": 1280,
+    "brain_2": 1600,
+    "brain_3": 1830,
+    "brain_4": 2000,
     "brain_5": 2200,
 }
 
@@ -36,11 +37,27 @@ DEFAULT_BOT_ELO = BOT_ELO["level_3"]
 K_FACTOR = 32
 
 
+def _auto_elo(bot_id: str) -> int | None:
+    """Niveau Adaptatif (brain_auto_<Elo>) : l'Elo visé fait foi."""
+    if bot_id == "brain_auto" or bot_id.startswith("brain_auto_"):
+        try:
+            return max(1000, min(2200, int(bot_id.rsplit("_", 1)[1])))
+        except ValueError:
+            return 1450
+    return None
+
+
 def bot_elo(bot_id: str) -> int:
+    auto = _auto_elo(bot_id)
+    if auto is not None:
+        return auto
     return BOT_ELO.get(bot_id, DEFAULT_BOT_ELO)
 
 
 def bot_level(bot_id: str) -> int:
+    auto = _auto_elo(bot_id)
+    if auto is not None:  # niveau de l'échelle le plus proche
+        return 1 + sum(auto >= (BOT_ELO[f"brain_{i}"] + BOT_ELO[f"brain_{i + 1}"]) / 2 for i in range(1, 5))
     if bot_id.startswith(("level_", "brain_")):
         try:
             return int(bot_id.split("_", 1)[1])

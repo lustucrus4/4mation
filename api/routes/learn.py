@@ -588,6 +588,48 @@ def api_puzzle_check():
     return jsonify({"success": True, **result})
 
 
+@learn_bp.route("/api/learn/puzzles/mistakes", methods=["POST"])
+def api_mistake_puzzles():
+    """Puzzles tirés d'une partie du joueur : positions où il existait un coup nettement meilleur.
+
+    Corps : {"history": [{row, col}, ...], "human_color": 1}. Une partie par appel (le site
+    les envoie l'une après l'autre et affiche les puzzles au fur et à mesure).
+    """
+    from api.services.mistake_puzzles import MAX_MOVES, puzzles_from_game
+
+    data = request.get_json(silent=True) or {}
+    history = data.get("history") or []
+    if not isinstance(history, list) or len(history) > MAX_MOVES:
+        return jsonify({"success": False, "error": "Historique invalide"}), 400
+    try:
+        moves = [{"row": int(h["row"]), "col": int(h["col"])} for h in history]
+        color = int(data.get("human_color") or 1)
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"success": False, "error": "Historique invalide"}), 400
+    if color not in (1, 2):
+        return jsonify({"success": False, "error": "Couleur invalide"}), 400
+    return jsonify({"success": True, "puzzles": puzzles_from_game(moves, color)})
+
+
+@learn_bp.route("/api/learn/puzzles/mistakes/check", methods=["POST"])
+def api_mistake_puzzle_check():
+    """Juge un essai (ou donne la solution avec "reveal": true)."""
+    from api.services.mistake_puzzles import MAX_MOVES, check_mistake_move
+
+    data = request.get_json(silent=True) or {}
+    history = data.get("history") or []
+    move = data.get("move") or {}
+    reveal = bool(data.get("reveal"))
+    if not isinstance(history, list) or len(history) > MAX_MOVES:
+        return jsonify({"success": False, "error": "Historique invalide"}), 400
+    try:
+        moves = [{"row": int(h["row"]), "col": int(h["col"])} for h in history]
+        row, col = (-1, -1) if reveal else (int(move["row"]), int(move["col"]))
+        return jsonify({"success": True, **check_mistake_move(moves, row, col, reveal)})
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"success": False, "error": "Coup invalide"}), 400
+
+
 def _load_generated_lessons() -> Dict[str, Dict[str, Any]]:
     """Leçons regénérées depuis le solveur, indexées par identifiant.
 

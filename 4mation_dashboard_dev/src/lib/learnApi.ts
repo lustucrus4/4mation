@@ -162,3 +162,47 @@ export const DIFFICULTY_LABELS: Record<PackPuzzleSummary["difficulty"], string> 
   medium: "Intermédiaire (5 coups)",
   hard: "Difficile (8 coups)",
 };
+
+/** Puzzle tiré d'une erreur du joueur (la solution reste côté serveur). */
+export interface MistakePuzzle {
+  id: string;
+  history: { player: number; row: number; col: number }[];
+  player_to_move: number;
+  move_number: number;
+  played: { row: number; col: number };
+  played_win_rate: number;
+  best_win_rate: number;
+  exact: boolean;
+  theme: string;
+}
+
+export interface MistakeCheck {
+  correct: boolean;
+  reason?: string;
+  win_rate?: number | null;
+  best_win_rate?: number;
+  reasons?: string[];
+  solution?: { row: number; col: number };
+  explanation?: string[];
+}
+
+export function fetchMistakePuzzles(
+  history: { row: number; col: number }[],
+  humanColor: number
+): Promise<MistakePuzzle[]> {
+  return apiFetch<{ puzzles: MistakePuzzle[] }>("/api/learn/puzzles/mistakes", {
+    method: "POST",
+    body: JSON.stringify({ history, human_color: humanColor }),
+  }).then((d) => d.puzzles);
+}
+
+export function checkMistakePuzzle(
+  history: { row: number; col: number }[],
+  move: { row: number; col: number } | null,
+  reveal = false
+): Promise<MistakeCheck> {
+  return apiFetch<MistakeCheck>("/api/learn/puzzles/mistakes/check", {
+    method: "POST",
+    body: JSON.stringify({ history, move, reveal }),
+  });
+}

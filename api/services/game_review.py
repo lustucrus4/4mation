@@ -16,6 +16,7 @@ from api.services.game_review_insights import (
     proven_stats,
 )
 from api.services.brain_bot import best_analysis, wdl_p1_of
+from api.services.move_explain import explain_best, explain_played
 from api.services.tablebase_lookup import get_tablebase_lookup
 from game.game_engine import GameEngine
 from game_tree.mcts_advisor import MCTSAdvisor
@@ -207,6 +208,8 @@ def iter_build_game_review(
         mate_in = None
         played_mate_in = None
         wdl_before = None
+        best_reasons: List[str] = []
+        played_reasons: List[str] = []
 
         if analysis is not None:
             source = str(analysis.get("source") or "")
@@ -249,6 +252,17 @@ def iter_build_game_review(
             mate_in = analysis.get("mate_in") if exact else None
             if info is not None and exact:
                 played_mate_in = info.get("mate_in")
+            if classification not in ("best", "excellent") and best is not None:
+                st = engine.get_state()
+                lm = _last_move_from_engine(engine)
+                best_info = _find_move_info(analysis, best[0], best[1])
+                try:
+                    best_reasons = explain_best(st.board, player, lm, best, best_info, exact)
+                    played_reasons = explain_played(
+                        st.board, player, lm, (row, col), best, info, best_info, exact
+                    )
+                except Exception:
+                    logger.debug("explication indisponible", exc_info=True)
             verdict = move_verdict(
                 analyzed=True,
                 classification=classification,
@@ -275,6 +289,8 @@ def iter_build_game_review(
             "col": col,
             "classification": classification,
             "win_rate_before": round(win_rate_before, 4),
+            "best_reasons": best_reasons,
+            "played_reasons": played_reasons,
             "wdl_before_p1": wdl_before,
             "win_rate_played": round(win_rate_played, 4),
             "win_rate_best": round(win_rate_best, 4),

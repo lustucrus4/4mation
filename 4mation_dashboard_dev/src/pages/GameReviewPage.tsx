@@ -5,6 +5,7 @@ import Card from "../components/ui/Card";
 import ProgressBar from "../components/ui/ProgressBar";
 import EvalGraph from "../components/review/EvalGraph";
 import WinBar from "../components/game/WinBar";
+import MoveReasons from "../components/review/MoveReasons";
 import MoveNavigator from "../components/review/MoveNavigator";
 import MoveHistoryList from "../components/review/MoveHistoryList";
 import {
@@ -235,6 +236,11 @@ export default function GameReviewPage() {
                 {Math.round(currentMove.win_rate_best * 100)} %
                 {currentMove.exact ? " · exact" : ""}
               </p>
+              <MoveReasons
+                best={currentMove.best_move}
+                bestReasons={currentMove.best_reasons}
+                playedReasons={currentMove.played_reasons}
+              />
             </Card>
           )}
 

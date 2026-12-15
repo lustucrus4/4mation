@@ -7,14 +7,20 @@ export function gameStateToIntro(
     mode: GameMode;
     opponentName: string;
     savedGame?: SavedGameInfo | null;
+    /** Couleur du joueur (1 = rouge, par défaut). */
+    humanColor?: number;
   }
 ): GameOverIntro {
-  const result: GameOverIntro["result"] =
-    state.winner === 1 ? "win" : state.winner === 2 ? "loss" : "draw";
+  const me = options.humanColor ?? 1;
+  const result: GameOverIntro["result"] = !state.winner
+    ? "draw"
+    : state.winner === me
+      ? "win"
+      : "loss";
 
   let subtitle = "Égalité parfaite.";
-  if (state.winner === 1) subtitle = "Belle partie !";
-  else if (state.winner === 2) {
+  if (result === "win") subtitle = "Belle partie !";
+  else if (result === "loss") {
     subtitle =
       options.mode === "learning"
         ? "Le coach a remporté la partie."

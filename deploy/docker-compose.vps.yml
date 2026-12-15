@@ -16,10 +16,18 @@ services:
 
       DEPLOY_REF: ${DEPLOY_REF:-master}
       SOLVER_WORKER_TOKEN: ${SOLVER_WORKER_TOKEN:-}
+      # identifiants Lab211 des admins (voir deploy/.env.example)
+      ADMIN_USERS: ${ADMIN_USERS:-}
 
       PYTHONPATH: /app:/app/script
 
       GUNICORN_WORKERS: "8"
+
+      # Cerveau (niveaux Facile à Extrême, barre et analyse) : actif seulement si le dossier
+      # contient ses fichiers (deploy/cerveau.sh install). Sinon l'API garde l'ancienne échelle.
+      BRAIN_DIR: /app/data/cerveau
+
+      BRAIN_THREADS: "1"
 
       SESSION_DB_PATH: /app/data/sessions.db
 

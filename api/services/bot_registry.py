@@ -378,32 +378,36 @@ class BotRegistry:
     # moteur quand models/cerveau/ et onnxruntime sont présents (BRAIN_LADDER=0 : moteur).
     # Réglages mesurés par script/brain/levels_calib.py (run/results/levels_calib*.json,
     # 40 parties par paire, ouvertures tirées au hasard et couleurs inversées) :
-    #   Facile        : 65 % contre le niveau 2, 19 % contre le niveau 3 ;
-    #   Intermédiaire : 85 % contre Facile, 68 % contre le niveau 3 ;
-    #   Difficile     : 89 % contre Intermédiaire, 86 % contre le niveau 4 ;
+    # Facile, Intermédiaire et Difficile jouent « humain » : ils voient (presque toujours) une
+    # victoire immédiate ou une menace à bloquer, choisissent parmi les quelques coups que
+    # l'intuition préfère, et se trompent par distraction plutôt qu'au hasard complet.
+    # Mesures du 15/12/2026 (40 parties par paire, 2 coups d'ouverture au hasard) :
+    #   Facile        : 75 % contre le niveau 1, 70 % contre le niveau 2 ;
+    #   Intermédiaire : 95 % contre le niveau 2, 72 % contre le niveau 3, 88 % contre Facile ;
+    #   Difficile     : 61 à 65 % contre le niveau 5, 40 % contre le niveau 6, 71 % contre Intermédiaire ;
     #   Hardcore      : 80 % contre Difficile, 96 % contre le niveau 5, 56 % contre le niveau 6 ;
     #   Extrême       : 64 % contre Hardcore, 72 % contre le niveau 6 (avec ses livres).
     # Les anciens identifiants level_* restent jouables (sessions et réglages enregistrés).
     _BRAIN_LEVELS: Dict[str, Dict[str, Any]] = {
         "brain_1": {
             "name": "Facile",
-            "description": "Suit son intuition, mais joue souvent au hasard : idéal pour découvrir",
+            "description": "Joue souvent sans réfléchir et rate parfois une victoire : idéal pour découvrir",
             "level": 1,
-            "brain": dict(sims=0, temperature=1.0, random_rate=0.6, use_books=False,
-                          use_tablebase=False, solve_max=0),
+            "brain": dict(sims=0, temperature=1.0, random_rate=0.5, miss_win=0.3, miss_block=0.5,
+                          use_books=False, use_tablebase=False, solve_max=0),
         },
         "brain_2": {
             "name": "Intermédiaire",
-            "description": "Joue d'intuition sans calculer, avec quelques coups au hasard",
+            "description": "Joue d'intuition sans calculer, et oublie parfois de bloquer",
             "level": 2,
-            "brain": dict(sims=0, temperature=1.0, random_rate=0.25, use_books=False,
-                          use_tablebase=False, solve_max=0),
+            "brain": dict(sims=0, temperature=1.3, top_k=6, miss_win=0.35, miss_block=0.5,
+                          use_books=False, use_tablebase=False, solve_max=0),
         },
         "brain_3": {
             "name": "Difficile",
-            "description": "Son intuition est solide et il se trompe rarement",
+            "description": "Son intuition est solide et il ne laisse passer aucune menace directe",
             "level": 3,
-            "brain": dict(sims=0, temperature=0.5, random_rate=0.05, use_books=False,
+            "brain": dict(sims=0, temperature=0.25, top_k=2, use_books=False,
                           use_tablebase=False, solve_max=0),
         },
         "brain_4": {
@@ -420,6 +424,51 @@ class BotRegistry:
         },
     }
 
+    # Niveau « Adaptatif » : brain_auto_<Elo> joue à la force demandée (le site envoie l'Elo
+    # estimé du joueur, mis à jour après chaque partie). Entre deux niveaux de l'échelle, les
+    # réglages sont interpolés ; l'Elo est arrondi à 25 pour borner le nombre de bots en mémoire.
+    AUTO_PREFIX = "brain_auto"
+    AUTO_MIN, AUTO_MAX, AUTO_DEFAULT = 1000, 2200, 1450
+    # Niveaux « intuition » (sans calcul) : (Elo, température, coups au hasard, k meilleurs coups
+    # (49 = tous), victoire ratée, blocage raté), interpolés entre ces points.
+    _AUTO_POLICY = [(1000, 1.3, 0.9, 49, 0.7, 0.9), (1280, 1.0, 0.5, 49, 0.3, 0.5),
+                    (1600, 1.3, 0.0, 6, 0.35, 0.5), (1830, 0.25, 0.0, 2, 0.0, 0.0)]
+    _AUTO_SEARCH_FROM = 1830
+
+    @classmethod
+    def auto_elo(cls, bot_id: str) -> Optional[int]:
+        """Elo visé par un identifiant du niveau Adaptatif (None si ce n'en est pas un)."""
+        if bot_id == cls.AUTO_PREFIX:
+            return cls.AUTO_DEFAULT
+        if not bot_id.startswith(cls.AUTO_PREFIX + "_"):
+            return None
+        try:
+            elo = int(bot_id[len(cls.AUTO_PREFIX) + 1:])
+        except ValueError:
+            return None
+        return int(round(min(max(elo, cls.AUTO_MIN), cls.AUTO_MAX) / 25) * 25)
+
+    @classmethod
+    def auto_config(cls, elo: int) -> Dict[str, Any]:
+        """Réglages du cerveau pour jouer à environ `elo`."""
+        pts = cls._AUTO_POLICY
+        if elo <= pts[-1][0]:
+            for a, b in zip(pts, pts[1:]):
+                if elo <= b[0]:
+                    f = (elo - a[0]) / (b[0] - a[0])
+                    t, r, k, mw, mb = (x + f * (y - x) for x, y in zip(a[1:], b[1:]))
+                    k = int(round(k))
+                    return dict(sims=0, temperature=round(t, 3), random_rate=round(max(0.0, r), 3),
+                                top_k=0 if k >= 49 else k, miss_win=round(mw, 3),
+                                miss_block=round(mb, 3), use_books=False, use_tablebase=False,
+                                solve_max=0)
+        if elo < 2100:
+            # entre Difficile (1830) et Hardcore (2000) : la recherche grandit de 8 à 64 simulations
+            f = min(1.0, (elo - cls._AUTO_SEARCH_FROM) / (2000 - cls._AUTO_SEARCH_FROM))
+            return dict(sims=int(round(8 + f * 56)), use_books=False, use_tablebase=True,
+                        solve_max=12 if f >= 0.5 else 8)
+        return {}
+
     def __init__(self) -> None:
         self._bots: Dict[str, DifficultyBot] = {}
 
@@ -432,7 +481,7 @@ class BotRegistry:
         « adversaire » sans repère de difficulté. `scripts/check_bot_arena.py` verrouille
         cette propriété.
         """
-        return [
+        bots = [
             {
                 "id": bot_id,
                 "name": meta["name"],
@@ -444,13 +493,32 @@ class BotRegistry:
                 key=lambda item: item[1]["level"],
             )
         ]
+        if brain_ladder():
+            bots.append({
+                "id": self.AUTO_PREFIX,
+                "name": "Adaptatif",
+                "description": "S'ajuste à votre niveau après chaque partie",
+                "level": len(bots) + 1,
+                "adaptive": True,
+            })
+        return bots
 
     def is_valid_bot(self, bot_id: str) -> bool:
         if bot_id in self._LEVELS:
             return True
-        return bot_id in self._BRAIN_LEVELS and _brain_available()
+        if bot_id in self._BRAIN_LEVELS or self.auto_elo(bot_id) is not None:
+            return _brain_available()
+        return False
 
     def _get_bot(self, bot_id: str) -> DifficultyBot:
+        auto = self.auto_elo(bot_id)
+        if auto is not None:
+            bot_id = f"{self.AUTO_PREFIX}_{auto}"
+            if bot_id not in self._bots:
+                from api.services.brain_bot import BrainBot
+
+                self._bots[bot_id] = BrainBot(**self.auto_config(auto))
+            return self._bots[bot_id]
         if bot_id not in self._bots:
             cfg = self._LEVELS.get(bot_id) or self._BRAIN_LEVELS[bot_id]
             if "brain" in cfg:

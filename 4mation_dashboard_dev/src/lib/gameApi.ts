@@ -59,6 +59,8 @@ export interface WdlP1 {
 
 export interface Analysis {
   wdl_p1?: WdlP1;
+  /** Pourquoi le meilleur coup est bon (phrases prêtes à afficher). */
+  explanation?: string[];
   moves?: AnalysisMove[];
   best_move?: [number, number] | null;
   win_rate_p1?: number;
@@ -125,9 +127,14 @@ export function getState(): Promise<GameState> {
   return apiFetch<GameState>("/api/state");
 }
 
-export function resetGame(mode: GameMode, botId?: string): Promise<{ state: GameState; mode: GameMode }> {
-  const body: Record<string, string> = { mode };
+export function resetGame(
+  mode: GameMode,
+  botId?: string,
+  humanColor?: number
+): Promise<{ state: GameState; mode: GameMode }> {
+  const body: Record<string, string | number> = { mode };
   if (botId) body.bot_id = botId;
+  if (humanColor) body.human_color = humanColor;
   return apiFetch("/api/reset", {
     method: "POST",
     body: JSON.stringify(body),

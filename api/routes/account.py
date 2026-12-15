@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from flask import Blueprint, Response, g, jsonify, request, stream_with_context
 
-from api.middleware.auth import get_lab211_user, require_auth
+from api.middleware.auth import get_lab211_user, is_admin, require_auth
 from api.services.user_repository import _serialize_game_detail, _serialize_game_summary, user_repo
 
 account_bp = Blueprint("account", __name__)
@@ -16,7 +16,7 @@ def api_me():
     """Profil + Elo + 10 dernières parties."""
     user = get_lab211_user()
     assert user is not None
-    return jsonify({"success": True, **user_repo.profile_payload(user)})
+    return jsonify({"success": True, **user_repo.profile_payload(user), "is_admin": is_admin(user)})
 
 
 @account_bp.route("/api/me/games", methods=["GET"])

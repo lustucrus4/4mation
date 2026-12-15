@@ -24,9 +24,13 @@ export interface SavedGameSummary {
   elo_delta?: number;
   started_at?: string;
   finished_at?: string;
+  /** Couleur jouée par l'humain : 1 = rouge (X, en premier), 2 = bleu (O). */
+  human_color?: number;
 }
 
 export interface UserProfile {
+  /** Compte admin (ADMIN_USERS côté API) : voit le contenu « développement ». */
+  is_admin?: boolean;
   user: {
     id: number;
     lab211_id: string;
@@ -51,6 +55,7 @@ export function fetchProfile(): Promise<UserProfile> {
     rating: d.rating,
     rating_online: d.rating_online,
     recent_games: d.recent_games,
+    is_admin: d.is_admin ?? false,
   }));
 }
 
@@ -85,6 +90,9 @@ export interface ReviewMove {
   win_rate_before: number;
   /** Chances X / nul / O de la position avant ce coup (cerveau ou preuve). */
   wdl_before_p1?: WdlP1 | null;
+  /** Pourquoi le meilleur coup était bon / ce qui cloche avec le coup joué. */
+  best_reasons?: string[];
+  played_reasons?: string[];
   win_rate_played: number;
   win_rate_best: number;
   best_move: [number, number] | null;

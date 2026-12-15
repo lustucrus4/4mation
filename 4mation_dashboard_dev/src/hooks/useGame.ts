@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { rememberGame } from "../lib/recentGames";
 import {
   aiMove,
   analyze,
@@ -203,6 +204,8 @@ export function useGame() {
       setMessage(statusMessage(next, modeRef.current, saved));
 
       if (next.is_terminal && !wasTerminalRef.current) {
+        // gardée sur l'appareil pour les puzzles « Mes erreurs »
+        rememberGame(next.history ?? [], 1, opponentNameForMode(modeRef.current));
         showGameOverOverlay(
           gameStateToIntro(next, {
             mode: modeRef.current,

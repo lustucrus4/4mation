@@ -43,6 +43,13 @@ const bricks: {
     diagram: threatOnFrontierDiagram,
   },
   {
+    to: "/learn/erreurs",
+    title: "Mes erreurs",
+    desc: "Rejouez les positions où vous vous êtes trompé : trouvez le bon coup.",
+    emoji: "🎯",
+    diagram: threatOnFrontierDiagram,
+  },
+  {
     to: "/learn/trainer",
     title: "Entraîneur",
     desc: "Jouez avec indices et % de victoire sur chaque case.",

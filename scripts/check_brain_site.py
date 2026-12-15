@@ -136,5 +136,38 @@ check(idx == list(range(len(hist) + 1)), "courbe de la revue : un point par posi
 check(rv["graph"][-1]["exact"] and rv["final_wdl_p1"] is not None, "dernier point = issue réelle")
 check(all(g.get("wdl_p1") for g in rv["graph"]), "chaque point porte ses chances X / nul / O")
 
+# puzzles « Mes erreurs » : X laisse passer une victoire immédiate -> puzzle, solution acceptée
+from api.services.mistake_puzzles import check_mistake_move, puzzles_from_game  # noqa: E402
+
+from api.services.move_explain import _wins  # noqa: E402
+
+rnd = random.Random(7)
+g, win_cells = None, []
+for _ in range(500):  # partie au hasard où X rate une victoire immédiate (à partir de son 2e coup)
+    eng = GameEngine()
+    eng.reset()
+    hist = []
+    while not eng.is_terminal():
+        st = eng.get_state()
+        valid = eng.get_valid_actions()
+        wins = [m for m in valid if _wins(st.board, m[0], m[1], 1)] if st.current_player == 1 else []
+        m = rnd.choice(valid)
+        if wins and len(hist) >= 2 and m not in wins:
+            g, win_cells, n = hist + [m], wins, len(hist) + 1
+            break
+        hist.append(m)
+        eng.step(m)
+    if g:
+        break
+pz = puzzles_from_game([{"row": r, "col": c} for r, c in g], 1)
+p7 = next((p for p in pz if p["move_number"] == n), None)
+check(p7 is not None, "puzzle créé là où X a raté la victoire")
+if p7:
+    ok = check_mistake_move(p7["history"], *win_cells[0])
+    ko = check_mistake_move(p7["history"], *g[-1])
+    check(ok["correct"] and not ko["correct"], "essai jugé : la victoire est acceptée, le coup joué refusé")
+    sol = check_mistake_move(p7["history"], -1, -1, reveal=True)
+    check(bool(sol["solution"] and sol["explanation"]), "solution donnée avec son explication")
+
 print("Tout est vert." if not failures else f"{failures} échec(s).")
 sys.exit(1 if failures else 0)

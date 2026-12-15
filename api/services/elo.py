@@ -23,6 +23,13 @@ BOT_ELO: dict[str, int] = {
     "level_4": 1640,
     "level_5": 1750,
     "level_6": 1855,
+    # Échelle « cerveau » : estimations tirées des matchs de calibrage contre l'échelle
+    # ci-dessus et entre niveaux voisins (script/brain/levels_calib.py, 15/12/2026).
+    "brain_1": 1320,
+    "brain_2": 1580,
+    "brain_3": 1930,
+    "brain_4": 2100,
+    "brain_5": 2200,
 }
 
 DEFAULT_BOT_ELO = BOT_ELO["level_3"]
@@ -34,7 +41,7 @@ def bot_elo(bot_id: str) -> int:
 
 
 def bot_level(bot_id: str) -> int:
-    if bot_id.startswith("level_"):
+    if bot_id.startswith(("level_", "brain_")):
         try:
             return int(bot_id.split("_", 1)[1])
         except ValueError:

@@ -393,7 +393,11 @@ export function useGame() {
         const ids = new Set(list.map((b) => b.id));
         setSelectedBotIdState((prev) => {
           if (ids.has(prev)) return prev;
-          const fallback = list.find((b) => b.id === "level_3")?.id ?? list[0]?.id ?? prev;
+          const fallback =
+            list.find((b) => b.id === "brain_2")?.id ??
+            list.find((b) => b.id === "level_3")?.id ??
+            list[0]?.id ??
+            prev;
           localStorage.setItem(BOT_KEY, fallback);
           return fallback;
         });

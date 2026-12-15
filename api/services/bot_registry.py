@@ -256,6 +256,13 @@ def _brain_available() -> bool:
     return is_available()
 
 
+def brain_ladder() -> bool:
+    """Échelle du cerveau à la place de celle du moteur ? (défaut : oui si le cerveau est là)."""
+    import os
+
+    return os.environ.get("BRAIN_LADDER", "1") != "0" and _brain_available()
+
+
 class BotRegistry:
     """Catalogue et instanciation des 6 niveaux de difficulté."""
 
@@ -365,12 +372,50 @@ class BotRegistry:
             "blunder_rate": 0.0,
             "inaccuracy_rate": 0.0,
         },
-        # Cerveau (réseau entraîné, script/brain) : preuves + fin exacte + recherche à ~1 s par coup.
-        # N'apparaît que si models/cerveau/ et onnxruntime sont présents (sinon : 6 niveaux).
-        "level_7": {
-            "name": "Niveau 7 — Extrême",
-            "description": "Le cerveau entraîné : joue les preuves et réfléchit environ 1 s par coup",
-            "level": 7,
+    }
+
+    # Échelle « cerveau » (réseau entraîné, script/brain), affichée à la place des 6 niveaux du
+    # moteur quand models/cerveau/ et onnxruntime sont présents (BRAIN_LADDER=0 : moteur).
+    # Réglages mesurés par script/brain/levels_calib.py (run/results/levels_calib*.json,
+    # 40 parties par paire, ouvertures tirées au hasard et couleurs inversées) :
+    #   Facile        : 65 % contre le niveau 2, 19 % contre le niveau 3 ;
+    #   Intermédiaire : 85 % contre Facile, 68 % contre le niveau 3 ;
+    #   Difficile     : 89 % contre Intermédiaire, 86 % contre le niveau 4 ;
+    #   Hardcore      : 80 % contre Difficile, 96 % contre le niveau 5, 56 % contre le niveau 6 ;
+    #   Extrême       : 64 % contre Hardcore, 72 % contre le niveau 6 (avec ses livres).
+    # Les anciens identifiants level_* restent jouables (sessions et réglages enregistrés).
+    _BRAIN_LEVELS: Dict[str, Dict[str, Any]] = {
+        "brain_1": {
+            "name": "Facile",
+            "description": "Suit son intuition, mais joue souvent au hasard : idéal pour découvrir",
+            "level": 1,
+            "brain": dict(sims=0, temperature=1.0, random_rate=0.6, use_books=False,
+                          use_tablebase=False, solve_max=0),
+        },
+        "brain_2": {
+            "name": "Intermédiaire",
+            "description": "Joue d'intuition sans calculer, avec quelques coups au hasard",
+            "level": 2,
+            "brain": dict(sims=0, temperature=1.0, random_rate=0.25, use_books=False,
+                          use_tablebase=False, solve_max=0),
+        },
+        "brain_3": {
+            "name": "Difficile",
+            "description": "Son intuition est solide et il se trompe rarement",
+            "level": 3,
+            "brain": dict(sims=0, temperature=0.5, random_rate=0.05, use_books=False,
+                          use_tablebase=False, solve_max=0),
+        },
+        "brain_4": {
+            "name": "Hardcore",
+            "description": "Calcule avant de jouer et résout les fins de partie",
+            "level": 4,
+            "brain": dict(sims=64, use_books=False, use_tablebase=True, solve_max=12),
+        },
+        "brain_5": {
+            "name": "Extrême",
+            "description": "Le cerveau complet : joue les preuves et réfléchit environ 1 s par coup",
+            "level": 5,
             "brain": {},
         },
     }
@@ -379,7 +424,8 @@ class BotRegistry:
         self._bots: Dict[str, DifficultyBot] = {}
 
     def list_bots(self) -> List[Dict[str, Any]]:
-        """Les niveaux (6, plus le cerveau s'il est installé), triés du plus facile au plus dur.
+        """L'échelle affichée (cerveau si installé, sinon les 6 niveaux du moteur), triée du plus
+        facile au plus dur.
 
         Le tri est explicite (et non l'ordre d'insertion du dictionnaire) : l'API ne doit
         jamais présenter l'échelle dans un autre ordre, sinon le joueur choisirait un
@@ -394,18 +440,19 @@ class BotRegistry:
                 "level": meta["level"],
             }
             for bot_id, meta in sorted(
-                self._LEVELS.items(), key=lambda item: item[1]["level"]
+                (self._BRAIN_LEVELS if brain_ladder() else self._LEVELS).items(),
+                key=lambda item: item[1]["level"],
             )
-            if "brain" not in meta or _brain_available()
         ]
 
     def is_valid_bot(self, bot_id: str) -> bool:
-        meta = self._LEVELS.get(bot_id)
-        return meta is not None and ("brain" not in meta or _brain_available())
+        if bot_id in self._LEVELS:
+            return True
+        return bot_id in self._BRAIN_LEVELS and _brain_available()
 
     def _get_bot(self, bot_id: str) -> DifficultyBot:
         if bot_id not in self._bots:
-            cfg = self._LEVELS[bot_id]
+            cfg = self._LEVELS.get(bot_id) or self._BRAIN_LEVELS[bot_id]
             if "brain" in cfg:
                 from api.services.brain_bot import BrainBot
 
@@ -423,6 +470,6 @@ class BotRegistry:
         return self._bots[bot_id]
 
     def choose_move(self, bot_id: str, engine: GameEngine) -> Optional[Tuple[int, int]]:
-        if bot_id not in self._LEVELS:
+        if not self.is_valid_bot(bot_id):
             raise ValueError(f"Bot inconnu: {bot_id}")
         return self._get_bot(bot_id).choose_move(engine)

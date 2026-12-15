@@ -15,6 +15,7 @@ Valide :
 
 from __future__ import annotations
 
+import os
 import json
 import random
 import sys
@@ -343,15 +344,14 @@ def test_ladder_contract() -> None:
     """
     print("Contrat d'échelle (difficultés seules, strictement ordonnées) :")
     registry = BotRegistry()
-    all_bots = registry.list_bots()
-    # Le cerveau (niveau 7, s'il est installé) est hors de l'échelle du moteur : il se mesure
-    # à part (script/brain), et doit seulement venir en dernier.
-    check(all(b["id"] == "level_7" for b in all_bots[6:]), "seul le cerveau (niveau 7) s'ajoute après le niveau 6")
-    bots = all_bots[:6]
+    # Ce contrat porte sur l'échelle du moteur ; celle du cerveau se mesure à part
+    # (script/brain/levels_calib.py).
+    os.environ["BRAIN_LADDER"] = "0"
+    bots = registry.list_bots()
     ids = [b["id"] for b in bots]
 
     check(ids == [f"level_{i}" for i in range(1, 7)],
-          "l'API expose les 6 niveaux du moteur, dans l'ordre croissant")
+          "l'API n'expose que les 6 niveaux, dans l'ordre croissant")
     check([b["level"] for b in bots] == list(range(1, 7)),
           "le champ `level` suit l'ordre de l'échelle")
 

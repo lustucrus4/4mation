@@ -71,4 +71,4 @@ class BrainPlayer:
         else:
             run_search([root], self.sims, [self.ev], self.oracle)
         self.stats["recherche"] += 1
-        return choose(root, 0.0, rng)
+        return choose(root, getattr(self, "temperature", 0.0), rng)

@@ -86,7 +86,14 @@ class BrainBot:
 
     def __init__(self, time_s: Optional[float] = None, time_max_s: Optional[float] = None,
                  sims: Optional[int] = None, use_books: bool = True, temperature: float = 0.0,
-                 random_rate: float = 0.0, solve_max: int = 16):
+                 random_rate: float = 0.0, solve_max: int = 16, use_tablebase: bool = True):
+        """Réglages de force (niveaux bridés) :
+
+        sims=0 : pas de recherche, coup tiré dans la politique du réseau (`temperature`,
+        0 = le coup préféré) ; sims>0 : recherche à nombre fixe de simulations ; sinon au temps.
+        random_rate : part de coups joués au hasard. use_books / use_tablebase / solve_max :
+        preuves, base de fins de partie et résolution exacte des fins (0 = désactivée).
+        """
         from endgame import EndgameSolver
         from fast import OnnxEvaluator
         from mcts import TablebaseOracle
@@ -94,18 +101,20 @@ class BrainBot:
 
         self.temperature = temperature
         self.random_rate = random_rate
+        self.policy_only = sims == 0
         threads = int(os.environ.get("BRAIN_THREADS", "2"))
         t = float(time_s if time_s is not None else os.environ.get("BRAIN_TIME_S", "1.0"))
         tmax = float(time_max_s if time_max_s is not None else os.environ.get("BRAIN_TIME_MAX_S", "2.0"))
-        if sims:  # nombre fixe de simulations (niveaux bridés) : pas de budget de temps
+        if sims is not None:  # nombre fixe de simulations (niveaux bridés) : pas de budget de temps
             t = tmax = 0.0
-        tb = _default_tablebase()
+        tb = _default_tablebase() if use_tablebase else None
         self.oracle = TablebaseOracle(str(tb) if tb else None, cache_size=100_000)
         self.player = BrainPlayer(
             OnnxEvaluator(brain_dir() / "cerveau.onnx", threads), self.oracle, sims=sims or 400,
             solve_max=solve_max, proofbook=_book("preuves") if use_books else None,
             nonloss=_book("non_perte") if use_books else None, time_target=t, time_max=tmax)
         self.player.solver = EndgameSolver(cache_size=300_000, max_nodes=3_000_000)
+        self.player.temperature = 0.0 if self.policy_only else temperature  # tirage sur les visites
         self.rng = np.random.default_rng()
         self._lock = threading.Lock()
         logger.info("Cerveau chargé (%s, %d fils, %.1f s / %.1f s, tablebase %s)",
@@ -129,12 +138,43 @@ class BrainBot:
             return tuple(valid[int(self.rng.integers(len(valid)))])
         board, player, last = self._position(engine)
         with self._lock:
-            mv = int(self.player.move(board, player, last, self.rng))
+            if self.policy_only:
+                mv = self._policy_move(board, player, last)
+            else:
+                mv = int(self.player.move(board, player, last, self.rng))
         move = divmod(mv, 7)
         if move not in valid:  # ne devrait jamais arriver : sécurité
             logger.warning("Cerveau : coup illégal %s, repli", move)
             return valid[0]
         return move
+
+    def _policy_move(self, board, player, last) -> int:
+        """Coup tiré dans la politique du réseau (sans recherche), après preuve / fin exacte."""
+        p = self.player
+        if p.proofbook is not None:
+            m = p.proofbook.move(board, player, last)
+            if m is not None:
+                return int(m)
+        if int((board == 0).sum()) <= p.solve_max:
+            p.solver.nodes = 0
+            p.solver.deadline = 0.0
+            try:
+                _, m = p.solver.solve_board(board, player, last)
+                if m >= 0:
+                    return int(m)
+            except Exception:
+                pass
+        from common import encode_planes, legal_mask
+
+        legal = legal_mask(board, player, last).reshape(-1)
+        _, logits, _ = p.ev(encode_planes(board, player, last)[None])
+        lg = np.where(legal, logits[0].reshape(-1), -np.inf)
+        if self.temperature <= 1e-6:
+            return int(np.argmax(lg))
+        z = (lg - lg.max()) / self.temperature
+        pr = np.exp(z)
+        pr /= pr.sum()
+        return int(self.rng.choice(49, p=pr))
 
     def last_info(self) -> Dict[str, Any]:
         return dict(self.player.last)

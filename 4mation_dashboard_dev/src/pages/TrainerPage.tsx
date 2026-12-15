@@ -25,12 +25,19 @@ export default function TrainerPage() {
 
   const review = useLearningReview(state, analysis, busy);
 
+  // L'entraîneur exige le mode apprentissage. On le réimpose à chaque fois que le mode
+  // retombe ailleurs : au chargement, l'initialisation de useGame peut reprendre le mode de
+  // l'ancienne session serveur (« standard » après une partie classique) APRÈS notre
+  // passage en apprentissage. L'interface restait alors en classique : ni analyse, ni
+  // barre, ni pourcentages, alors que le coach (côté serveur) répondait toujours.
   useEffect(() => {
+    if (mode === "learning") {
+      initRef.current = false;
+      return;
+    }
     if (initRef.current) return;
     initRef.current = true;
-    if (mode !== "learning") {
-      void game.setMode("learning");
-    }
+    void game.setMode("learning");
   }, [mode, game]);
 
   const history = state?.history ?? [];

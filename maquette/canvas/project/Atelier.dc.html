@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>4mation, direction B : atelier</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111}a:hover{color:#E0301E}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; box-sizing: border-box; background: #E6E5E0; color: #111; font-family: 'Inter Tight', sans-serif; display: flex; flex-direction: column">
+
+<header style="display: flex; align-items: stretch; border-bottom: 2px solid #111; background: #F7F7F4">
+<a href="#" style="display: flex; align-items: center; gap: 10px; padding: 0 28px; border-right: 2px solid #111; text-decoration: none; font-weight: 800; font-size: 22px; letter-spacing: -0.5px">
+<span aria-hidden="true" style="display: grid; grid-template-columns: repeat(2, 9px); gap: 3px"><span style="height: 9px; background: #E0301E"></span><span style="height: 9px; background: #111"></span><span style="height: 9px; background: #111"></span><span style="height: 9px; background: #1D4ED8"></span></span>
+4MATION
+</a>
+<nav aria-label="Navigation principale" style="display: flex; font-family: 'JetBrains Mono', monospace; font-size: 14px">
+<a href="#" style="display: flex; align-items: center; gap: 8px; padding: 0 24px; min-height: 60px; background: #111; color: #F7F7F4; text-decoration: none">01 JOUER</a>
+<a href="#" style="display: flex; align-items: center; padding: 0 24px; border-right: 1px solid #BDBCB6; text-decoration: none">02 APPRENDRE</a>
+<a href="#" style="display: flex; align-items: center; padding: 0 24px; border-right: 1px solid #BDBCB6; text-decoration: none">03 ANALYSER</a>
+<a href="#" style="display: flex; align-items: center; padding: 0 24px; text-decoration: none">04 PROFIL</a>
+</nav>
+<a href="#" style="margin-left: auto; display: flex; align-items: center; padding: 0 28px; border-left: 2px solid #111; font-family: 'JetBrains Mono', monospace; font-size: 14px; text-decoration: none">CONNEXION →</a>
+</header>
+
+<main style="flex: 1; display: grid; grid-template-columns: 620px minmax(0, 1fr); min-height: 0">
+
+<section aria-label="Plateau" style="border-right: 2px solid #111; padding: 32px 40px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 13px">
+<span>PLATEAU 7×7 · COUP 10</span><span style="color: #1D4ED8; font-weight: 700">■ BLEU AU TRAIT</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; background: #111; padding: 4px; width: 540px">
+<sc-for list="{{cells}}" as="cell" hint-placeholder-count="49">
+<div style="aspect-ratio: 1; background: #F7F7F4; display: grid; place-items: center; position: relative">
+<sc-if value="{{cell.red}}" hint-placeholder-val="{{false}}"><span style="position: absolute; inset: 6px; background: #E0301E; display: grid; place-items: center"><sc-if value="{{cell.last}}" hint-placeholder-val="{{false}}"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: #fff">9</span></sc-if></span></sc-if>
+<sc-if value="{{cell.blue}}" hint-placeholder-val="{{false}}"><span style="position: absolute; inset: 6px; background: #1D4ED8"></span></sc-if>
+<sc-if value="{{cell.play}}" hint-placeholder-val="{{false}}"><span style="position: absolute; inset: 6px; border: 1.5px dashed #9A9992"></span></sc-if>
+</div>
+</sc-for>
+</div>
+<p style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #55544F">Cases pointillées : coups légaux (règle de la frontière).</p>
+</section>
+
+<section aria-label="Analyse" style="display: flex; flex-direction: column; min-width: 0">
+<div style="padding: 28px 40px; border-bottom: 2px solid #111; background: #F7F7F4">
+<p style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 13px">ADVERSAIRE · CERVEAU NIVEAU 4/5</p>
+<h1 style="margin: 6px 0 0; font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1">Partie en cours</h1>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 2px solid #111">
+<div style="padding: 20px 24px 20px 40px; border-right: 1px solid #BDBCB6"><p style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px">ROUGE GAGNE</p><p style="margin: 4px 0 0; font-size: 56px; font-weight: 800; letter-spacing: -2px; color: #E0301E">46</p></div>
+<div style="padding: 20px 24px; border-right: 1px solid #BDBCB6"><p style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px">NUL</p><p style="margin: 4px 0 0; font-size: 56px; font-weight: 800; letter-spacing: -2px">21</p></div>
+<div style="padding: 20px 24px"><p style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px">BLEU GAGNE</p><p style="margin: 4px 0 0; font-size: 56px; font-weight: 800; letter-spacing: -2px; color: #1D4ED8">33</p></div>
+</div>
+
+<div style="padding: 20px 40px; display: flex; flex-direction: column; gap: 8px; border-bottom: 2px solid #111">
+<p style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px">COURBE DES CHANCES · % ROUGE</p>
+<div style="display: flex; align-items: flex-end; gap: 4px; height: 64px">
+<span style="flex: 1; height: 50%; background: #111"></span><span style="flex: 1; height: 52%; background: #111"></span><span style="flex: 1; height: 48%; background: #111"></span><span style="flex: 1; height: 55%; background: #111"></span><span style="flex: 1; height: 51%; background: #111"></span><span style="flex: 1; height: 38%; background: #1D4ED8"></span><span style="flex: 1; height: 44%; background: #111"></span><span style="flex: 1; height: 49%; background: #111"></span><span style="flex: 1; height: 61%; background: #E0301E"></span><span style="flex: 1; height: 46%; background: #111"></span>
+</div>
+</div>
+
+<table style="border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 14px; margin: 8px 40px">
+<thead><tr style="text-align: left; font-size: 12px; color: #55544F"><th style="padding: 8px 0; font-weight: 400">N°</th><th style="font-weight: 400">ROUGE</th><th style="font-weight: 400">BLEU</th><th style="font-weight: 400; text-align: right">ÉCART</th></tr></thead>
+<tbody>
+<tr style="border-top: 1px solid #BDBCB6"><td style="padding: 7px 0">01</td><td>c4</td><td>d4</td><td style="text-align: right">+0</td></tr>
+<tr style="border-top: 1px solid #BDBCB6"><td style="padding: 7px 0">02</td><td>d5</td><td>c5</td><td style="text-align: right">+2</td></tr>
+<tr style="border-top: 1px solid #BDBCB6"><td style="padding: 7px 0">03</td><td>b4</td><td style="color: #1D4ED8; font-weight: 700">e4 !</td><td style="text-align: right">−13</td></tr>
+<tr style="border-top: 1px solid #BDBCB6"><td style="padding: 7px 0">04</td><td style="color: #E0301E; font-weight: 700">d3 !</td><td>c3</td><td style="text-align: right">+12</td></tr>
+<tr style="border-top: 1px solid #BDBCB6"><td style="padding: 7px 0">05</td><td>d2</td><td>—</td><td style="text-align: right">−4</td></tr>
+</tbody>
+</table>
+
+<div style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 2px solid #111">
+<button type="button" style="min-height: 64px; background: #111; color: #F7F7F4; border: 0; font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; cursor: pointer">NOUVELLE PARTIE</button>
+<button type="button" style="min-height: 64px; background: #F7F7F4; color: #111; border: 0; border-right: 1px solid #BDBCB6; font-family: 'JetBrains Mono', monospace; font-size: 14px; cursor: pointer">ANNULER</button>
+<button type="button" style="min-height: 64px; background: #F7F7F4; color: #111; border: 0; font-family: 'JetBrains Mono', monospace; font-size: 14px; cursor: pointer">MEILLEUR COUP</button>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = [[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,2,1,0,0,0],[0,1,1,2,2,0,0],[0,0,2,1,0,0,0],[0,0,0,1,0,0,0],[0,0,0,0,0,0,0]];
+    const cells = [];
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+      const v = B[r][c];
+      let near = false;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr, cc = c + dc;
+        if (rr >= 0 && rr < 7 && cc >= 0 && cc < 7 && B[rr][cc]) near = true;
+      }
+      cells.push({ red: v === 1, blue: v === 2, last: r === 5 && c === 3, play: v === 0 && near });
+    }
+    return { cells };
+  }
+}
+</script>
+</body>
+</html>

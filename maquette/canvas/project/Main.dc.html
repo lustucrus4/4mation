@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>4mation, direction A : papier et encre</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B1B1B}a:hover{color:#C8342B}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; box-sizing: border-box; background: #F3F0E8; color: #1B1B1B; font-family: 'IBM Plex Sans', sans-serif; display: flex; flex-direction: column">
+
+<header style="display: flex; align-items: baseline; gap: 48px; padding: 28px 64px 20px; border-bottom: 1px solid #1B1B1B">
+<a href="#" style="text-decoration: none; display: flex; align-items: baseline; gap: 12px">
+<span style="font-family: 'Newsreader', serif; font-size: 34px; font-weight: 600; letter-spacing: -0.5px">4mation</span>
+<span style="font-family: 'Newsreader', serif; font-style: italic; font-size: 16px; color: #5A564E">quatre en ligne, sept par sept</span>
+</a>
+<nav aria-label="Navigation principale" style="display: flex; gap: 28px; font-size: 15px">
+<a href="#" style="text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; font-weight: 600">Jouer</a>
+<a href="#" style="text-decoration: none">Apprendre</a>
+<a href="#" style="text-decoration: none">Analyser</a>
+<a href="#" style="text-decoration: none">Profil</a>
+</nav>
+<a href="#" style="margin-left: auto; font-size: 15px; text-decoration: none; border-bottom: 1px solid #1B1B1B; padding: 10px 0">Se connecter</a>
+</header>
+
+<main style="flex: 1; display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 72px; padding: 40px 64px 0">
+
+<section aria-label="Plateau" style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 12px">
+<div style="display: flex; flex-direction: column; justify-content: space-around; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #5A564E; width: 14px">
+<span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
+</div>
+<div style="flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1.5px solid #1B1B1B; border-left: 1.5px solid #1B1B1B; background: #FBF9F4">
+<sc-for list="{{cells}}" as="cell" hint-placeholder-count="49">
+<div style="aspect-ratio: 1; border-right: 1.5px solid #1B1B1B; border-bottom: 1.5px solid #1B1B1B; display: grid; place-items: center">
+<sc-if value="{{cell.red}}" hint-placeholder-val="{{false}}"><span style="width: 74%; height: 74%; border-radius: 50%; background: #C8342B; display: grid; place-items: center"><sc-if value="{{cell.last}}" hint-placeholder-val="{{false}}"><span style="width: 12px; height: 12px; border-radius: 50%; background: #F3F0E8"></span></sc-if></span></sc-if>
+<sc-if value="{{cell.blue}}" hint-placeholder-val="{{false}}"><span style="width: 74%; height: 74%; border-radius: 50%; background: #22438C"></span></sc-if>
+<sc-if value="{{cell.play}}" hint-placeholder-val="{{false}}"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1B1B1B; opacity: 0.35"></span></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; justify-content: space-around; padding-left: 26px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #5A564E">
+<span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span>
+</div>
+</section>
+
+<section aria-label="Partie" style="display: flex; flex-direction: column; gap: 28px; min-width: 0">
+<div>
+<p style="margin: 0; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #5A564E">Partie contre le cerveau · Difficile</p>
+<h1 style="margin: 8px 0 0; font-family: 'Newsreader', serif; font-weight: 400; font-size: 44px; line-height: 1.1">À vous de jouer, <em style="color: #22438C">Bleu</em>.</h1>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: #3A3731; max-width: 460px">Rouge vient de jouer d2 et prolonge sa colonne. Le cerveau voit encore une partie ouverte.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 13px">
+<span>Rouge 46 %</span><span>nul 21 %</span><span>Bleu 33 %</span>
+</div>
+<div style="display: flex; height: 10px; border: 1px solid #1B1B1B">
+<div style="width: 46%; background: #C8342B"></div>
+<div style="width: 21%; background: repeating-linear-gradient(135deg, #1B1B1B 0 1px, transparent 1px 5px)"></div>
+<div style="width: 33%; background: #22438C"></div>
+</div>
+</div>
+
+<div style="border-top: 1px solid #1B1B1B; padding-top: 16px">
+<p style="margin: 0 0 10px; font-family: 'Newsreader', serif; font-style: italic; font-size: 18px">Coups joués</p>
+<ol style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 32px 1fr 1fr; row-gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 15px; max-width: 320px">
+<li style="display: contents"><span style="color: #5A564E">1.</span><span>c4</span><span>d4</span></li>
+<li style="display: contents"><span style="color: #5A564E">2.</span><span>d5</span><span>c5</span></li>
+<li style="display: contents"><span style="color: #5A564E">3.</span><span>b4</span><span>e4</span></li>
+<li style="display: contents"><span style="color: #5A564E">4.</span><span>d3</span><span>c3</span></li>
+<li style="display: contents"><span style="color: #5A564E">5.</span><span style="text-decoration: underline">d2</span><span style="color: #5A564E">…</span></li>
+</ol>
+</div>
+
+<div style="display: flex; gap: 16px; margin-top: auto; padding-bottom: 40px">
+<button type="button" style="white-space: nowrap; min-height: 48px; padding: 0 24px; background: #1B1B1B; color: #F3F0E8; border: 0; font: inherit; font-weight: 600; font-size: 15px; cursor: pointer">Nouvelle partie</button>
+<button type="button" style="white-space: nowrap; min-height: 48px; padding: 0 24px; background: transparent; color: #1B1B1B; border: 1px solid #1B1B1B; font: inherit; font-size: 15px; cursor: pointer">Annuler le coup</button>
+<button type="button" style="white-space: nowrap; min-height: 48px; padding: 0 8px; background: transparent; color: #1B1B1B; border: 0; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Montrer le meilleur coup</button>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = [[0,0,0,0,0,0,0],[0,0,0,0,0,0,0],[0,0,2,1,0,0,0],[0,1,1,2,2,0,0],[0,0,2,1,0,0,0],[0,0,0,1,0,0,0],[0,0,0,0,0,0,0]];
+    const cells = [];
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) {
+      const v = B[r][c];
+      let near = false;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const rr = r + dr, cc = c + dc;
+        if (rr >= 0 && rr < 7 && cc >= 0 && cc < 7 && B[rr][cc]) near = true;
+      }
+      cells.push({ red: v === 1, blue: v === 2, last: r === 5 && c === 3, play: v === 0 && near });
+    }
+    return { cells };
+  }
+}
+</script>
+</body>
+</html>

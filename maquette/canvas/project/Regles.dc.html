@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>4mation, règles du jeu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Michroma&amp;family=Saira:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#120F2B}
+a{color:#B4AFE0}a:hover{color:#F4F2FF}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; background: #120F2B; color: #F4F2FF; font-family: 'Saira', sans-serif; display: flex; flex-direction: column">
+<header style="border-bottom: 1px solid #2A2658">
+<div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 8px clamp(16px, 3vw, 40px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 40px">
+<a href="Accueil.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; color: #F4F2FF; text-decoration: none">
+<span aria-hidden="true" style="display: grid; grid-template-columns: repeat(2, 11px); gap: 3px"><span style="height: 11px; border-radius: 3px; background: #FF3D9A"></span><span style="height: 11px"></span><span style="height: 11px"></span><span style="height: 11px; border-radius: 3px; background: #46C6FF"></span></span>
+<span style="font-family: 'Michroma', sans-serif; font-size: 17px; letter-spacing: 2px">4MATION</span>
+</a>
+<nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 500">
+<a href="Jouer.dc.html" style="padding: 12px 12px; text-decoration: none">Jouer</a>
+<a href="Apprendre.dc.html" style="padding: 12px 12px; color: #F4F2FF; text-decoration: none; box-shadow: inset 0 -2px 0 #F4F2FF">Apprendre</a>
+<a href="Analyser.dc.html" style="padding: 12px 12px; text-decoration: none">Analyser</a>
+<a href="Profil.dc.html" style="padding: 12px 12px; text-decoration: none">Profil</a>
+</nav>
+<a href="Profil.dc.html" style="margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid #4A4590; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 500; text-decoration: none"><span>Paul</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #B4AFE0">1540 Elo</span></a>
+</div>
+</header>
+<main style="flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px">
+<article style="max-width: 760px">
+<a href="Apprendre.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; text-decoration: none">← Apprendre</a>
+<p style="margin: 8px 0 0; font-size: 14px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: #B4AFE0">Apprendre</p>
+<h1 style="margin: 8px 0 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 28px; line-height: 1.25; letter-spacing: 1px">RÈGLES DU JEU</h1>
+<p style="margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: #B4AFE0">Comprendre le 4mation en quelques minutes, avec des schémas.</p>
+<nav aria-label="Sommaire des règles" style="margin-top: 24px; padding: 16px 20px; border: 1px solid #2A2658; border-radius: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); column-gap: 32px">
+<a href="#regle-1" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">01</span>Le plateau</a><a href="#regle-2" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">02</span>Objectif : aligner 4 cubes</a><a href="#regle-3" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">03</span>Alternance des tours</a><a href="#regle-4" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">04</span>Premier coup libre</a><a href="#regle-5" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">05</span>Règle de la frontière</a><a href="#regle-6" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">06</span>Coup valide en milieu de partie</a><a href="#regle-7" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">07</span>Règle de secours</a><a href="#regle-8" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">08</span>Menaces et blocages</a><a href="#regle-9" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">09</span>Pourquoi le centre domine</a><a href="#regle-10" style="display: flex; gap: 12px; align-items: baseline; min-height: 40px; font-size: 16px; text-decoration: none; color: #D5D1F2"><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #8E88C8">10</span>Fin de partie</a>
+</nav>
+<section id="regle-1" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">01</span>Le plateau</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Le plateau compte 7 lignes et 7 colonnes, soit 49 cases. Un joueur a les cubes roses, l’autre les cubes bleus. Les cases se notent (ligne, colonne) en partant du coin en haut à gauche.</p>
+</section><section id="regle-2" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">02</span>Objectif : aligner 4 cubes</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Le premier qui aligne quatre de ses cubes gagne : en ligne, en colonne ou en diagonale. Les quatre cubes doivent se suivre sans trou.</p><figure style="margin: 18px 0 0"><div role="img" aria-label="Quatre cubes roses en diagonale" style="width: min(100%, 320px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 14px; box-sizing: border-box; background: #0C0A1F; border-radius: 16px; box-shadow: inset 0 0 0 1px #2A2658">
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span><span style="position: absolute; inset: 1%; border-radius: 18%; box-shadow: 0 0 0 3px #FFFFFF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span><span style="position: absolute; inset: 1%; border-radius: 18%; box-shadow: 0 0 0 3px #FFFFFF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span><span style="position: absolute; inset: 1%; border-radius: 18%; box-shadow: 0 0 0 3px #FFFFFF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span><span style="position: absolute; inset: 1%; border-radius: 18%; box-shadow: 0 0 0 3px #FFFFFF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+</div><figcaption style="margin-top: 8px; font-size: 14px; color: #B4AFE0">Rose gagne : quatre cubes en diagonale.</figcaption></figure>
+</section><section id="regle-3" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">03</span>Alternance des tours</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Rose pose le premier cube, puis chacun joue à son tour, un cube à la fois. Un cube posé ne bouge plus.</p>
+</section><section id="regle-4" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">04</span>Premier coup libre</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Le tout premier cube de la partie se pose sur n’importe quelle case.</p>
+</section><section id="regle-5" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">05</span>Règle de la frontière</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Ensuite, chaque cube doit toucher le dernier cube posé, par un côté ou par un coin. Les cases jouables sont donc les 8 cases voisines du dernier coup : c’est la frontière.</p><figure style="margin: 18px 0 0"><div role="img" aria-label="Les huit cases voisines du premier cube" style="width: min(100%, 320px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 14px; box-sizing: border-box; background: #0C0A1F; border-radius: 16px; box-shadow: inset 0 0 0 1px #2A2658">
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"><span style="width: 20%; height: 20%; border-radius: 3px; background: #120F2B"></span></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+</div><figcaption style="margin-top: 8px; font-size: 14px; color: #B4AFE0">Rose a joué (4,4). Bleu choisit parmi les 8 cases encadrées.</figcaption></figure>
+</section><section id="regle-6" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">06</span>Coup valide en milieu de partie</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Seul le dernier cube compte. Une case qui touche un cube plus ancien, mais pas le dernier, est refusée.</p><figure style="margin: 18px 0 0"><div role="img" aria-label="Cases jouables autour du dernier cube" style="width: min(100%, 320px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 14px; box-sizing: border-box; background: #0C0A1F; border-radius: 16px; box-shadow: inset 0 0 0 1px #2A2658">
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"><span style="width: 20%; height: 20%; border-radius: 3px; background: #120F2B"></span></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+</div><figcaption style="margin-top: 8px; font-size: 14px; color: #B4AFE0">Rose vient de jouer (4,3). La case (4,1) touche un cube rose plus ancien, pas le dernier : interdite.</figcaption></figure>
+</section><section id="regle-7" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">07</span>Règle de secours</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Si les 8 voisines du dernier cube sont toutes occupées, le joueur pose son cube sur n’importe quelle case vide qui touche un cube adverse. La règle normale reprend au coup suivant.</p><figure style="margin: 18px 0 0"><div role="img" aria-label="Dernier cube entièrement entouré" style="width: min(100%, 320px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 14px; box-sizing: border-box; background: #0C0A1F; border-radius: 16px; box-shadow: inset 0 0 0 1px #2A2658">
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"><span style="width: 20%; height: 20%; border-radius: 3px; background: #120F2B"></span></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #FF3D9A"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; border-radius: 9px; box-shadow: inset 0 0 0 2px #FF3D9A"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+</div><figcaption style="margin-top: 8px; font-size: 14px; color: #B4AFE0">Le dernier cube, en (1,1), est entouré. Rose joue sur une case vide qui touche un cube bleu : (3,1) ou (3,2).</figcaption></figure>
+</section><section id="regle-8" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">08</span>Menaces et blocages</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Trois cubes alignés ne sont une vraie menace que si la case qui complète la ligne est sur la frontière. Sinon c’est une menace fantôme : l’adversaire n’a pas besoin d’y répondre tout de suite.</p><figure style="margin: 18px 0 0"><div role="img" aria-label="Menace réelle et menace fantôme" style="width: min(100%, 320px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding: 14px; box-sizing: border-box; background: #0C0A1F; border-radius: 16px; box-shadow: inset 0 0 0 1px #2A2658">
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #FF3D9A"></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; color: #5EE0A0">★</span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"><span style="position: absolute; inset: 7%; border-radius: 16%; display: grid; place-items: center; background: #46C6FF"><span style="width: 20%; height: 20%; border-radius: 3px; background: #120F2B"></span></span></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+<div style="position: relative; aspect-ratio: 1; border-radius: 9px; background: #17143A; box-shadow: inset 0 0 0 1px #2F2B66"></div>
+</div><figcaption style="margin-top: 8px; font-size: 14px; color: #B4AFE0">Rose peut gagner en (4,6), voisine du dernier cube. La case (4,2) compléterait aussi la ligne, mais elle est hors frontière.</figcaption></figure>
+</section><section id="regle-9" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">09</span>Pourquoi le centre domine</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">Plus une case est centrale, plus elle appartient à des alignements possibles. Un cube au centre participe à bien plus de lignes de quatre qu’un cube dans un coin.</p>
+</section><section id="regle-10" style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #2A2658">
+<h2 style="margin: 0; font-size: 22px; font-weight: 600"><span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #FF7DBB; margin-right: 12px">10</span>Fin de partie</h2>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: #D5D1F2; max-width: 680px">La partie s’arrête dès qu’un joueur aligne quatre cubes. Si plus personne ne peut aligner quatre cubes, la partie est nulle.</p>
+</section>
+<div style="margin-top: 40px; padding-top: 24px; border-top: 1px solid #2A2658; display: flex; flex-wrap: wrap; gap: 10px">
+<a href="Jouer.dc.html" style="display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; min-height: 46px; padding: 0 22px; border-radius: 6px; font: inherit; font-size: 16px; cursor: pointer; text-decoration: none; box-sizing: border-box; border: 0; background: #F4F2FF; color: #120F2B; font-weight: 600" >Jouer une partie</a><a href="Lecons.dc.html" style="display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; min-height: 46px; padding: 0 22px; border-radius: 6px; font: inherit; font-size: 16px; cursor: pointer; text-decoration: none; box-sizing: border-box; border: 1px solid #4A4590; background: transparent; color: #F4F2FF; font-weight: 500" >Voir les leçons</a>
+</div>
+</article>
+</main>
+<footer style="border-top: 1px solid #2A2658">
+<div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 14px clamp(16px, 3vw, 40px); display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; font-size: 14px; color: #B4AFE0">
+<span>4mation · solveur exact 7×7</span>
+<a href="Coulisses.dc.html" style="margin-left: auto; padding: 10px 0">Coulisses : entraînement</a>
+<a href="#" style="padding: 10px 0">Avancement du solveur</a>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":4150}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

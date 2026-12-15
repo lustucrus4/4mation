@@ -138,3 +138,84 @@ class BrainBot:
 
     def last_info(self) -> Dict[str, Any]:
         return dict(self.player.last)
+
+
+# ---------------------------------------------------------------- analyse (barre V/N/D, coups)
+_analyzer = None
+_analyzer_lock = threading.Lock()
+
+
+def _get_analyzer():
+    global _analyzer
+    with _analyzer_lock:
+        if _analyzer is None:
+            from fast import OnnxEvaluator
+
+            _analyzer = (OnnxEvaluator(brain_dir() / "cerveau.onnx", int(os.environ.get("BRAIN_THREADS", "2"))),
+                         threading.Lock())
+    return _analyzer
+
+
+def wdl_for_p1(wdl_to_move, player: int) -> Dict[str, float]:
+    """(gain, nul, perte) du joueur au trait -> chances de X (joueur 1), nul, O."""
+    w, d, l = (float(v) for v in wdl_to_move)
+    return {"p1": w, "draw": d, "p2": l} if player == 1 else {"p1": l, "draw": d, "p2": w}
+
+
+def analyze_position(board, player: int, last_move) -> Optional[Dict[str, Any]]:
+    """Avis instantané du réseau (sans recherche) : chances V/N/D de la position et de chaque coup.
+
+    Un seul passage du réseau sur la position et toutes ses suites (<= 50 positions, ~ms).
+    Les valeurs sont celles du réseau, pas une preuve : `exact` reste faux.
+    """
+    from common import encode_planes, is_win, legal_mask
+
+    board = np.asarray(board, dtype=np.int8)
+    legal = legal_mask(board, player, last_move)
+    cells = [(int(r), int(c)) for r, c in zip(*np.nonzero(legal))]
+    if not cells:
+        return None
+    opp = 2 if player == 1 else 1
+    xs = [encode_planes(board, player, last_move, legal)]
+    child_wdl: Dict[Tuple[int, int], Tuple[float, float, float]] = {}
+    pending = []
+    for r, c in cells:
+        b2 = board.copy()
+        b2[r, c] = player
+        if is_win(b2, r, c):
+            child_wdl[(r, c)] = (1.0, 0.0, 0.0)
+            continue
+        lg2 = legal_mask(b2, opp, (r, c))
+        if not lg2.any():  # adversaire bloqué ou plateau plein : nulle
+            child_wdl[(r, c)] = (0.0, 1.0, 0.0)
+            continue
+        xs.append(encode_planes(b2, opp, (r, c), lg2))
+        pending.append((r, c))
+    ev, lock = _get_analyzer()
+    with lock:
+        _, logits, pv = ev(np.stack(xs))
+    for i, rc in enumerate(pending, start=1):
+        w, d, l = pv[i]
+        child_wdl[rc] = (float(l), float(d), float(w))  # vu du joueur qui vient de jouer
+    lg = logits[0].reshape(-1)[[r * 7 + c for r, c in cells]]
+    prior = np.exp(lg - lg.max())
+    prior /= prior.sum()
+    moves = []
+    for (r, c), p in zip(cells, prior):
+        w, d, l = child_wdl[(r, c)]
+        moves.append({"row": r, "col": c, "win_rate": round(w + 0.5 * d, 4),
+                      "wdl": [round(w, 4), round(d, 4), round(l, 4)], "prior": round(float(p), 4)})
+    moves.sort(key=lambda m: (-m["win_rate"], -m["prior"]))
+    # Valeur de la position = celle du meilleur coup (un demi-coup de recherche) : plus fiable que
+    # l'avis direct du réseau sur la position (ex. plateau vide, rare à l'entraînement).
+    pos = moves[0]["wdl"]
+    return {
+        "moves": moves,
+        "best_move": [moves[0]["row"], moves[0]["col"]],
+        "position_win_rate": round(float(pos[0] + 0.5 * pos[1]), 4),
+        "wdl": [round(float(v), 4) for v in pos],
+        "wdl_p1": wdl_for_p1(pos, player),
+        "source": "cerveau",
+        "exact": False,
+        "label": "Estimé (cerveau)",
+    }

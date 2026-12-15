@@ -14,6 +14,7 @@ import {
   type GameMode,
   type GameState,
   type SavedGameInfo,
+  type WdlP1,
 } from "../lib/gameApi";
 import { gameStateToIntro } from "../lib/gameOverHelpers";
 import { useGameOverOverlay } from "./useGameOverOverlay";
@@ -29,6 +30,8 @@ const MODE_KEY = "4mation_mode";
 
 export interface AnalysisView {
   winRateP1: number;
+  /** Chances X / nul / O (barre en 3 parties), si la source les donne. */
+  wdlP1?: WdlP1 | null;
   label: string;
   exact: boolean;
   source: string;
@@ -160,6 +163,9 @@ export function useGame() {
 
       setAnalysis({
         winRateP1,
+        // Estimations plafonnées après une erreur prouvée : la barre 3 parties n'en tient pas
+        // compte, on retombe alors sur la barre simple.
+        wdlP1: capRates ? null : (a.wdl_p1 ?? null),
         label: a.label || (exact ? "Exact (tablebase)" : "Estimation (moteur)"),
         exact,
         // WinBar affiche ce champ dans le coin de la barre : on y met l'étiquette

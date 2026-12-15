@@ -181,6 +181,7 @@ export default function TrainerPage() {
 
           <WinBar
             winRateP1={displayAnalysis?.winRateP1 ?? 0.5}
+            wdlP1={displayAnalysis?.wdlP1}
             label="Probabilité de victoire"
             source={displayAnalysis?.label ?? ""}
             exact={displayAnalysis?.exact ?? false}

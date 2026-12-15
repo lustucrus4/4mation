@@ -50,7 +50,15 @@ export type PositionStatus =
   | "proven_draw"
   | "estimated";
 
+/** Chances de la position, vues du joueur 1 : X gagne / nul / O gagne (somme 1). */
+export interface WdlP1 {
+  p1: number;
+  draw: number;
+  p2: number;
+}
+
 export interface Analysis {
+  wdl_p1?: WdlP1;
   moves?: AnalysisMove[];
   best_move?: [number, number] | null;
   win_rate_p1?: number;

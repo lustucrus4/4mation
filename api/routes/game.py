@@ -19,6 +19,9 @@ from api.services import BotRegistry, GameSessionManager, serialize_board_state
 from api.services.game_persistence import try_save_finished_game
 from api.services.coach_move_resolver import choose_coach_move
 from api.services.tablebase_lookup import get_tablebase_lookup
+from api.services.brain_bot import analyze_position as brain_analyze
+from api.services.brain_bot import is_available as brain_available
+from api.services.brain_bot import wdl_for_p1 as brain_wdl_for_p1
 
 from api.routes.session_utils import get_session_id, json_with_session
 
@@ -70,6 +73,26 @@ def _serialize(session_id: str, engine) -> Dict[str, Any]:
 
 
 
+
+
+def _wdl_p1_from_analysis(analysis: Dict[str, Any], cp: int) -> Dict[str, float]:
+    """Chances (X gagne, nul, O gagne) pour la barre en 3 parties, quand la source n'en donne pas.
+
+    Position prouvée : 100 % sur l'issue. Estimation MCTS (un seul taux) : sans part de nul.
+    """
+    status = analysis.get("position_status")
+    moves = analysis.get("moves") or []
+    best = max((float(m["win_rate"]) for m in moves), default=0.5)
+    if analysis.get("exact") and best >= 0.995:
+        to_move = (1.0, 0.0, 0.0)
+    elif analysis.get("exact") and best <= 0.005:
+        to_move = (0.0, 0.0, 1.0)
+    elif status == "proven_draw" or (analysis.get("exact") and abs(best - 0.5) < 0.01):
+        to_move = (0.0, 1.0, 0.0)
+    else:
+        pwr = float(analysis.get("position_win_rate", 0.5))
+        to_move = (pwr, 0.0, 1.0 - pwr)
+    return brain_wdl_for_p1(to_move, cp)
 
 
 def _last_move_from_engine(engine) -> Optional[Tuple[int, int]]:
@@ -509,7 +532,25 @@ def api_analyze():
         last_move=last_move,
     )
 
-    if tb_analysis is not None:
+    # Prouvé (tablebase, livre) : la preuve a le dernier mot. Sinon, le cerveau (chances
+    # gain / nul / perte) remplace l'estimation du moteur ou du MCTS.
+    tb_exact = tb_analysis is not None and bool(tb_analysis.get("exact"))
+    brain_analysis = None
+    if not tb_exact and brain_available():
+        try:
+            brain_analysis = brain_analyze(
+                state.board, int(state.current_player), last_move
+            )
+        except Exception:  # le cerveau ne doit jamais casser l'analyse : repli MCTS
+            import logging
+
+            logging.getLogger(__name__).exception("analyse cerveau")
+
+    if tb_exact:
+        analysis = tb_analysis
+    elif brain_analysis is not None:
+        analysis = brain_analysis
+    elif tb_analysis is not None:
         analysis = tb_analysis
     else:
         time_budget_ms = int(data.get("time_budget_ms", 600))
@@ -540,6 +581,8 @@ def api_analyze():
         analysis["position_win_rate"] = pwr
     analysis["current_player"] = cp
     analysis["win_rate_p1"] = pwr if cp == 1 else 1.0 - pwr
+    if "wdl_p1" not in analysis:
+        analysis["wdl_p1"] = _wdl_p1_from_analysis(analysis, cp)
 
     return jsonify({
 

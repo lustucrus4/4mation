@@ -69,6 +69,17 @@ dt[0, 0] = dt[6, 6] = dt[6, 0] = dt[0, 6] = 2
 r = explain_best(dt, 1, None, (3, 4))
 check(any("Double menace" in x for x in r) or "gagne tout de suite" in r[0], "explication : double menace")
 
+from datetime import datetime  # noqa: E402
+
+from api.services.user_repository import _serialize_game_detail, _serialize_game_summary  # noqa: E402
+
+row = {"id": 1, "game_mode": "bot", "result": "win", "winner": 2, "move_count": 9,
+       "finished_at": datetime(2026, 12, 15), "history": "[]"}
+check(_serialize_game_summary(row)["human_color"] == 1, "historique : ancienne partie sans couleur -> human_color 1")
+check(_serialize_game_summary({**row, "human_color": 2})["human_color"] == 2
+      and _serialize_game_detail({**row, "human_color": 2})["human_color"] == 2,
+      "historique : human_color 2 dans la liste et le détail")
+
 if not brain_bot.is_available():
     print("Fichiers du cerveau absents : vérifications du cerveau sautées.")
     sys.exit(1 if failures else 0)

@@ -24,6 +24,8 @@ export interface SavedGameSummary {
   elo_delta?: number;
   started_at?: string;
   finished_at?: string;
+  /** Couleur jouée par l'humain : 1 = rouge (X, en premier), 2 = bleu (O). */
+  human_color?: number;
 }
 
 export interface UserProfile {

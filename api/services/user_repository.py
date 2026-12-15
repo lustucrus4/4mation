@@ -274,7 +274,7 @@ class UserRepository:
         with db_conn() as conn:
             rows = conn.execute(
                 """
-                SELECT g.id, g.game_mode, g.bot_id, g.bot_level, g.result, g.move_count,
+                SELECT g.id, g.game_mode, g.bot_id, g.bot_level, g.human_color, g.result, g.move_count,
                        g.elo_before, g.elo_after, g.elo_delta, g.started_at, g.finished_at,
                        g.opponent_user_id, g.opponent_elo, g.opponent_label, g.winner,
                        u.display_name AS opponent_name, u.username AS opponent_username
@@ -342,6 +342,8 @@ def _serialize_game_summary(row: Dict[str, Any]) -> Dict[str, Any]:
         "bot_id": row.get("bot_id"),
         "bot_level": row.get("bot_level"),
         "result": _normalize_game_result(row["result"], row.get("winner")),
+        # couleur jouée par l'humain : 1 = rouge (X, en premier), 2 = bleu (O) ; anciennes parties = 1
+        "human_color": int(row.get("human_color") or 1),
         "move_count": int(row["move_count"]),
         "elo_before": row.get("elo_before"),
         "elo_after": row.get("elo_after"),
@@ -363,7 +365,6 @@ def _serialize_game_summary(row: Dict[str, Any]) -> Dict[str, Any]:
 
 def _serialize_game_detail(row: Dict[str, Any]) -> Dict[str, Any]:
     out = _serialize_game_summary(row)
-    out["human_color"] = int(row.get("human_color") or 1)
     winner = row.get("winner")
     out["winner"] = int(winner) if winner is not None else None
     history = row.get("history")

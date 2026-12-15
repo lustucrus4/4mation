@@ -118,13 +118,19 @@ class BrainBot:
 
     def __init__(self, time_s: Optional[float] = None, time_max_s: Optional[float] = None,
                  sims: Optional[int] = None, use_books: bool = True, temperature: float = 0.0,
-                 random_rate: float = 0.0, solve_max: int = 16, use_tablebase: bool = True):
+                 random_rate: float = 0.0, solve_max: int = 16, use_tablebase: bool = True,
+                 top_k: int = 0, miss_win: float = 0.0, miss_block: float = 0.0):
         """Réglages de force (niveaux bridés) :
 
         sims=0 : pas de recherche, coup tiré dans la politique du réseau (`temperature`,
         0 = le coup préféré) ; sims>0 : recherche à nombre fixe de simulations ; sinon au temps.
         random_rate : part de coups joués au hasard. use_books / use_tablebase / solve_max :
         preuves, base de fins de partie et résolution exacte des fins (0 = désactivée).
+
+        Jeu « humain » (niveaux faibles, sims=0) : plutôt que des coups au hasard, des erreurs
+        plausibles. top_k : on ne choisit que parmi les k coups que l'intuition préfère ;
+        miss_win / miss_block : probabilité de ne pas voir sa victoire immédiate / la victoire
+        immédiate adverse à bloquer (sinon on la joue toujours, comme un joueur attentif).
         """
         from endgame import EndgameSolver
         from mcts import TablebaseOracle
@@ -132,6 +138,9 @@ class BrainBot:
 
         self.temperature = temperature
         self.random_rate = random_rate
+        self.top_k = int(top_k)
+        self.miss_win = float(miss_win)
+        self.miss_block = float(miss_block)
         self.policy_only = sims == 0
         threads = int(os.environ.get("BRAIN_THREADS", "2"))
         t = float(time_s if time_s is not None else os.environ.get("BRAIN_TIME_S", "1.0"))
@@ -168,6 +177,10 @@ class BrainBot:
         if self.random_rate > 0 and self.rng.random() < self.random_rate:
             return tuple(valid[int(self.rng.integers(len(valid)))])
         board, player, last = self._position(engine)
+        if self.policy_only and (self.top_k or self.miss_win or self.miss_block):
+            tactic = self._tactic(board, player, valid)
+            if tactic is not None:
+                return tactic
         with self._lock:
             if self.policy_only:
                 mv = self._policy_move(board, player, last)
@@ -200,12 +213,28 @@ class BrainBot:
         legal = legal_mask(board, player, last).reshape(-1)
         _, logits, _ = p.ev(encode_planes(board, player, last)[None])
         lg = np.where(legal, logits[0].reshape(-1), -np.inf)
+        if self.top_k and self.top_k < int(legal.sum()):
+            cut = np.sort(lg[np.isfinite(lg)])[-self.top_k]
+            lg = np.where(lg >= cut, lg, -np.inf)
         if self.temperature <= 1e-6:
             return int(np.argmax(lg))
         z = (lg - lg.max()) / self.temperature
         pr = np.exp(z)
         pr /= pr.sum()
         return int(self.rng.choice(49, p=pr))
+
+    def _tactic(self, board, player, valid) -> Optional[Tuple[int, int]]:
+        """Victoire immédiate, sinon blocage de la victoire adverse — sauf « distraction »."""
+        from api.services.move_explain import _wins
+
+        opp = 2 if player == 1 else 1
+        wins = [m for m in valid if _wins(board, m[0], m[1], player)]
+        if wins and self.rng.random() >= self.miss_win:
+            return tuple(wins[int(self.rng.integers(len(wins)))])
+        blocks = [m for m in valid if _wins(board, m[0], m[1], opp)]
+        if blocks and not wins and self.rng.random() >= self.miss_block:
+            return tuple(blocks[int(self.rng.integers(len(blocks)))])
+        return None
 
     def last_info(self) -> Dict[str, Any]:
         return dict(self.player.last)

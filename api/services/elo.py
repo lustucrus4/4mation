@@ -24,10 +24,11 @@ BOT_ELO: dict[str, int] = {
     "level_5": 1750,
     "level_6": 1855,
     # Échelle « cerveau » : estimations tirées des matchs de calibrage contre l'échelle
-    # ci-dessus et entre niveaux voisins (script/brain/levels_calib.py, 15/12/2026).
-    "brain_1": 1320,
-    "brain_2": 1580,
-    "brain_3": 1930,
+    # ci-dessus et entre niveaux voisins (script/brain/levels_calib.py, puis jeu « humain »
+    # des 3 premiers niveaux recalibré le 15/12/2026).
+    "brain_1": 1280,
+    "brain_2": 1600,
+    "brain_3": 1830,
     "brain_4": 2100,
     "brain_5": 2200,
 }

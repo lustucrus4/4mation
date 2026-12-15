@@ -120,6 +120,7 @@ export function useGame() {
         rates: {},
         ratesProvenLoss: {},
         positionStatus: w === 1 ? "proven_winning" : w === 2 ? "proven_losing" : "proven_draw",
+        wdlP1: { p1: w === 1 ? 1 : 0, draw: w === 1 || w === 2 ? 0 : 1, p2: w === 2 ? 1 : 0 },
         afterProvenBlunder: false,
       });
       return;

@@ -173,7 +173,8 @@ def iter_build_game_review(
     engine.reset()
 
     moves_out: List[Dict[str, Any]] = []
-    graph: List[Dict[str, Any]] = [{"move_index": 0, "win_rate_p1": 0.5}]
+    # graph[i] = la position après i coups (donc avant le coup i + 1), vue du joueur 1.
+    graph: List[Dict[str, Any]] = []
     wdl_before: Optional[Dict[str, float]] = None
     accuracies_by_player: Dict[int, List[float]] = {1: [], 2: []}
     total = len(history)
@@ -260,9 +261,10 @@ def iter_build_game_review(
 
         wr_p1 = win_rate_before if player == 1 else 1.0 - win_rate_before
         graph.append({
-            "move_index": idx,
+            "move_index": idx - 1,
             "win_rate_p1": round(wr_p1, 4),
             "wdl_p1": wdl_before,
+            "exact": bool(exact),
             "player": player,
         })
 
@@ -325,6 +327,14 @@ def iter_build_game_review(
                      "p2": 1.0 if final_winner == 2 else 0.0}
     else:
         final_wdl = None
+
+    if final_wdl is not None:
+        graph.append({
+            "move_index": len(moves_out),
+            "win_rate_p1": round(final_wdl["p1"] + final_wdl["draw"] / 2, 4),
+            "wdl_p1": final_wdl,
+            "exact": True,
+        })
 
     review = {
         "final_wdl_p1": final_wdl,

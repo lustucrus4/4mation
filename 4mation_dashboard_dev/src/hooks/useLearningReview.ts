@@ -8,6 +8,7 @@ import {
   type AnalysisSnapshot,
 } from "../lib/moveReview";
 import type { HistoryMoveItem } from "../components/review/MoveHistoryList";
+import type { EvalMark, EvalPoint } from "../components/review/EvalGraph";
 
 export interface EvalGraphPoint {
   move_index: number;
@@ -179,12 +180,27 @@ export function useLearningReview(
   const currentStored =
     viewMoveIndex > 0 ? storedMoves[viewMoveIndex - 1] ?? null : null;
 
+  // Courbe des chances : une analyse réelle par position analysée (positions où vous avez
+  // le trait, le coach répondant dans la même requête). Les positions sans analyse sont
+  // sautées (la courbe les relie) au lieu d'être posées à 50 %, ce qui faisait les pics.
+  const curve: EvalPoint[] = [];
+  for (let i = 0; i <= liveCount; i++) {
+    const a = positionAnalysis[i];
+    if (!a) continue;
+    curve.push({ move_index: i, win_rate_p1: a.winRateP1, wdl_p1: a.wdlP1 ?? null, exact: a.exact });
+  }
+  const marks: EvalMark[] = storedMoves
+    .filter((m) => m.isHuman)
+    .map((m) => ({ move_index: m.index, classification: m.classification }));
+
   return {
     viewMoveIndex,
     liveCount,
     goToMove,
     isAtLive,
     graph,
+    curve,
+    marks,
     historyMoves,
     viewedAnalysis,
     currentStored,

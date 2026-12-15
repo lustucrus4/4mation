@@ -240,10 +240,50 @@ def best_analysis(tb_analysis, board, player: int, last_move) -> Optional[Dict[s
     return tb_analysis
 
 
-def analyze_position(board, player: int, last_move) -> Optional[Dict[str, Any]]:
-    """Avis instantané du réseau (sans recherche) : chances V/N/D de la position et de chaque coup.
+_oracle = None
 
-    Un seul passage du réseau sur la position et toutes ses suites (<= 50 positions, ~ms).
+
+def _search_refine(board, player, last_move, moves, ev, lock) -> None:
+    """Petite recherche (BRAIN_ANALYSIS_SIMS, défaut 64) pour stabiliser les valeurs.
+
+    L'avis à un demi-coup (max des suites vues par le réseau) est biaisé en faveur du joueur au
+    trait : d'une position à la suivante la courbe faisait des dents de scie (écart moyen entre
+    coups consécutifs ÷ 3 avec 64 simulations, mesuré sur une partie de 38 coups). Les coups
+    visités prennent la valeur de la recherche ; le nul garde la part donnée par le réseau.
+    """
+    global _oracle
+    sims = int(os.environ.get("BRAIN_ANALYSIS_SIMS", "64"))
+    if sims <= 0:
+        return
+    from mcts import TablebaseOracle, make_root, run_search
+
+    if _oracle is None:
+        tb = _default_tablebase()
+        _oracle = TablebaseOracle(str(tb) if tb else None, cache_size=100_000)
+    root = make_root(np.asarray(board, dtype=np.int8), player, last_move, _oracle)
+    with lock:
+        run_search([root], sims, [ev], _oracle)
+    if root.moves is None or root.Nv is None:
+        return
+    by_cell = {(int(m) // 7, int(m) % 7): i for i, m in enumerate(root.moves)}
+    for mv in moves:
+        i = by_cell.get((mv["row"], mv["col"]))
+        if i is None or root.Nv[i] < 4:
+            continue
+        q = float(root.Wv[i] / root.Nv[i])  # -1..1, vu du joueur au trait
+        d = float(mv["wdl"][1])
+        w = max(0.0, min(1.0 - d, (1.0 - d + q) / 2))
+        l = max(0.0, 1.0 - d - w)
+        mv["wdl"] = [round(w, 4), round(d, 4), round(l, 4)]
+        mv["win_rate"] = round(w + 0.5 * d, 4)
+        mv["visits"] = int(root.Nv[i])
+
+
+def analyze_position(board, player: int, last_move) -> Optional[Dict[str, Any]]:
+    """Avis du cerveau : chances V/N/D de la position et de chaque coup.
+
+    Un passage du réseau sur toutes les suites (<= 50 positions), puis une petite recherche
+    (64 simulations, ~0,1 s) qui stabilise les valeurs des coups sérieux.
     Les valeurs sont celles du réseau, pas une preuve : `exact` reste faux.
     """
     from common import encode_planes, is_win, legal_mask
@@ -283,14 +323,16 @@ def analyze_position(board, player: int, last_move) -> Optional[Dict[str, Any]]:
         w, d, l = child_wdl[(r, c)]
         moves.append({"row": r, "col": c, "win_rate": round(w + 0.5 * d, 4),
                       "wdl": [round(w, 4), round(d, 4), round(l, 4)], "prior": round(float(p), 4)})
+    _search_refine(board, player, last_move, moves, ev, lock)
+    # Meilleur coup = le plus visité par la recherche ; valeur de la position = la sienne.
+    moves.sort(key=lambda m: (-m.get("visits", 0), -m["win_rate"], -m["prior"]))
+    best = moves[0]
+    pos = best["wdl"]
     moves.sort(key=lambda m: (-m["win_rate"], -m["prior"]))
-    # Valeur de la position = celle du meilleur coup (un demi-coup de recherche) : plus fiable que
-    # l'avis direct du réseau sur la position (ex. plateau vide, rare à l'entraînement).
-    pos = moves[0]["wdl"]
     return {
         "moves": moves,
-        "best_move": [moves[0]["row"], moves[0]["col"]],
-        "position_win_rate": round(float(pos[0] + 0.5 * pos[1]), 4),
+        "best_move": [best["row"], best["col"]],
+        "position_win_rate": best["win_rate"],
         "wdl": [round(float(v), 4) for v in pos],
         "wdl_p1": wdl_for_p1(pos, player),
         "source": "cerveau",

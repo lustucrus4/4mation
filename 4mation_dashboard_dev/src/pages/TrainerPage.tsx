@@ -195,11 +195,15 @@ export default function TrainerPage() {
             positionStatus={displayAnalysis?.positionStatus}
           />
 
-          {review.graph.length >= 2 && (
+          {review.curve.length >= 2 && (
             <EvalGraph
-              graph={review.graph}
+              graph={review.curve}
+              marks={review.marks}
+              maxMove={review.liveCount}
               currentMove={review.viewMoveIndex}
               onSelectMove={review.goToMove}
+              p1Label="Vous"
+              p2Label="Coach"
             />
           )}
 

@@ -258,6 +258,10 @@ export default function GameReviewPage() {
 
           <EvalGraph
             graph={review.graph}
+            marks={moves.map((m) => ({ move_index: m.index, classification: m.classification }))}
+            maxMove={moves.length}
+            p1Label={review.human_color === 1 ? "Vous" : "Bot"}
+            p2Label={review.human_color === 1 ? "Bot" : "Vous"}
             currentMove={moveIndex}
             onSelectMove={setMoveIndex}
           />

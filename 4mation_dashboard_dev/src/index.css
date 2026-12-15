@@ -124,3 +124,8 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Courbe des chances (EvalGraph) : glissement doux quand la courbe change. */
+.eg-anim {
+  transition: d 0.35s ease;
+}

@@ -165,7 +165,13 @@ export interface GameReview {
   human_accuracy: number | null;
   bot_accuracy: number | null;
   moves: ReviewMove[];
-  graph: { move_index: number; win_rate_p1: number; player?: number }[];
+  graph: {
+    move_index: number;
+    win_rate_p1: number;
+    wdl_p1?: WdlP1 | null;
+    exact?: boolean;
+    player?: number;
+  }[];
   move_count: number;
   accuracy_by_phase?: ReviewAccuracyByPhase;
   key_moments?: ReviewKeyMoment[];

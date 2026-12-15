@@ -1,3 +1,4 @@
+import type { WdlP1 } from "./gameApi";
 import { ApiError, apiFetch, friendlyApiMessage, getApiBase, getSessionId, setSessionId } from "./api";
 
 export interface UserRating {
@@ -82,6 +83,8 @@ export interface ReviewMove {
   col: number;
   classification: MoveClassification;
   win_rate_before: number;
+  /** Chances X / nul / O de la position avant ce coup (cerveau ou preuve). */
+  wdl_before_p1?: WdlP1 | null;
   win_rate_played: number;
   win_rate_best: number;
   best_move: [number, number] | null;
@@ -156,6 +159,8 @@ export interface ReviewProvenStats {
 }
 
 export interface GameReview {
+  /** Issue réelle de la partie (barre en 3 parties après le dernier coup). */
+  final_wdl_p1?: WdlP1 | null;
   human_color: number;
   human_accuracy: number | null;
   bot_accuracy: number | null;

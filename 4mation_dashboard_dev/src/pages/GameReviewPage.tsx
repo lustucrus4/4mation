@@ -4,6 +4,7 @@ import Board from "../components/game/Board";
 import Card from "../components/ui/Card";
 import ProgressBar from "../components/ui/ProgressBar";
 import EvalGraph from "../components/review/EvalGraph";
+import WinBar from "../components/game/WinBar";
 import MoveNavigator from "../components/review/MoveNavigator";
 import MoveHistoryList from "../components/review/MoveHistoryList";
 import {
@@ -86,6 +87,14 @@ export default function GameReviewPage() {
   );
 
   const currentMove = moveIndex > 0 ? moves[moveIndex - 1] : null;
+  // Chances de la position affichée (après le coup `moveIndex`) = avant le coup suivant ;
+  // après le dernier coup : l'issue réelle.
+  const shownWdl =
+    moveIndex < moves.length
+      ? (moves[moveIndex]?.wdl_before_p1 ?? null)
+      : (review?.final_wdl_p1 ?? null);
+  const shownExact =
+    moveIndex < moves.length ? Boolean(moves[moveIndex]?.exact) : shownWdl != null;
   const bestHighlight =
     currentMove?.best_move && moveIndex > 0
       ? { row: currentMove.best_move[0], col: currentMove.best_move[1] }
@@ -227,6 +236,24 @@ export default function GameReviewPage() {
                 {currentMove.exact ? " · exact" : ""}
               </p>
             </Card>
+          )}
+
+          {shownWdl && (
+            <WinBar
+              winRateP1={shownWdl.p1 + shownWdl.draw / 2}
+              wdlP1={shownWdl}
+              label="Chances dans cette position"
+              source={
+                shownExact
+                  ? "Prouvé"
+                  : moves[moveIndex]?.source === "cerveau"
+                    ? "Estimé (cerveau)"
+                    : "Estimé"
+              }
+              exact={shownExact}
+              leftLabel={review.human_color === 1 ? "Vous" : "Bot"}
+              rightLabel={review.human_color === 1 ? "Bot" : "Vous"}
+            />
           )}
 
           <EvalGraph

@@ -162,6 +162,44 @@ def wdl_for_p1(wdl_to_move, player: int) -> Dict[str, float]:
     return {"p1": w, "draw": d, "p2": l} if player == 1 else {"p1": l, "draw": d, "p2": w}
 
 
+def wdl_p1_of(analysis: Dict[str, Any], cp: int) -> Dict[str, float]:
+    """Chances (X gagne, nul, O gagne) d'une analyse, quelle que soit sa source.
+
+    Cerveau : ses chances. Position prouvée : 100 % sur l'issue. Estimation à un seul taux
+    (moteur, MCTS) : sans part de nul.
+    """
+    if analysis.get("wdl_p1"):
+        return analysis["wdl_p1"]
+    moves = analysis.get("moves") or []
+    best = max((float(m["win_rate"]) for m in moves), default=0.5)
+    exact = bool(analysis.get("exact"))
+    if exact and best >= 0.995:
+        to_move = (1.0, 0.0, 0.0)
+    elif exact and best <= 0.005:
+        to_move = (0.0, 0.0, 1.0)
+    elif analysis.get("position_status") == "proven_draw" or (exact and abs(best - 0.5) < 0.01):
+        to_move = (0.0, 1.0, 0.0)
+    else:
+        pwr = float(analysis.get("position_win_rate", best))
+        to_move = (pwr, 0.0, 1.0 - pwr)
+    return wdl_for_p1(to_move, cp)
+
+
+def best_analysis(tb_analysis, board, player: int, last_move) -> Optional[Dict[str, Any]]:
+    """Choix de la source d'analyse : preuve (tablebase, livre) > cerveau > estimation de la base.
+
+    Renvoie None si ni la base ni le cerveau n'ont d'avis (l'appelant garde son repli MCTS).
+    """
+    if tb_analysis is not None and tb_analysis.get("exact"):
+        return tb_analysis
+    if is_available():
+        try:
+            return analyze_position(board, player, last_move)
+        except Exception:  # le cerveau ne doit jamais casser l'analyse
+            logger.exception("analyse cerveau")
+    return tb_analysis
+
+
 def analyze_position(board, player: int, last_move) -> Optional[Dict[str, Any]]:
     """Avis instantané du réseau (sans recherche) : chances V/N/D de la position et de chaque coup.
 

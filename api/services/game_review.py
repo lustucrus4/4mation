@@ -15,6 +15,7 @@ from api.services.game_review_insights import (
     phase_for,
     proven_stats,
 )
+from api.services.brain_bot import best_analysis, wdl_p1_of
 from api.services.tablebase_lookup import get_tablebase_lookup
 from game.game_engine import GameEngine
 from game_tree.mcts_advisor import MCTSAdvisor
@@ -73,7 +74,9 @@ def _analyze_at(
     board = state.board
 
     tb = get_tablebase_lookup()
-    analysis = tb.analyze_position(board, current_player=player, last_move=last)
+    analysis = best_analysis(
+        tb.analyze_position(board, current_player=player, last_move=last), board, player, last
+    )
     if analysis is not None:
         return analysis
 
@@ -171,6 +174,7 @@ def iter_build_game_review(
 
     moves_out: List[Dict[str, Any]] = []
     graph: List[Dict[str, Any]] = [{"move_index": 0, "win_rate_p1": 0.5}]
+    wdl_before: Optional[Dict[str, float]] = None
     accuracies_by_player: Dict[int, List[float]] = {1: [], 2: []}
     total = len(history)
 
@@ -201,6 +205,7 @@ def iter_build_game_review(
         win_rate_loss: Optional[float] = None
         mate_in = None
         played_mate_in = None
+        wdl_before = None
 
         if analysis is not None:
             source = str(analysis.get("source") or "")
@@ -210,6 +215,7 @@ def iter_build_game_review(
                 mv = analysis.get("moves") or []
                 pwr = float(mv[0]["win_rate"]) if mv else 0.5
             win_rate_before = float(pwr)
+            wdl_before = {k: round(float(v), 4) for k, v in wdl_p1_of(analysis, player).items()}
 
             played_wr, is_best, best = _win_rate_for_move(analysis, row, col, player)
             win_rate_played = played_wr
@@ -256,6 +262,7 @@ def iter_build_game_review(
         graph.append({
             "move_index": idx,
             "win_rate_p1": round(wr_p1, 4),
+            "wdl_p1": wdl_before,
             "player": player,
         })
 
@@ -266,6 +273,7 @@ def iter_build_game_review(
             "col": col,
             "classification": classification,
             "win_rate_before": round(win_rate_before, 4),
+            "wdl_before_p1": wdl_before,
             "win_rate_played": round(win_rate_played, 4),
             "win_rate_best": round(win_rate_best, 4),
             "best_move": best_move,
@@ -309,7 +317,17 @@ def iter_build_game_review(
         {"human": human_accuracy, "bot": bot_accuracy},
     )
 
+    # Chances de la position finale (barre en 3 parties au dernier coup) : l'issue réelle.
+    final_winner = engine.get_winner() if engine.is_terminal() else None
+    if engine.is_terminal():
+        final_wdl = {"p1": 1.0 if final_winner == 1 else 0.0,
+                     "draw": 1.0 if final_winner not in (1, 2) else 0.0,
+                     "p2": 1.0 if final_winner == 2 else 0.0}
+    else:
+        final_wdl = None
+
     review = {
+        "final_wdl_p1": final_wdl,
         "human_color": human_color,
         "human_accuracy": human_accuracy,
         "bot_accuracy": bot_accuracy,

@@ -8,6 +8,7 @@ import Select from "../components/ui/Select";
 import { useGame } from "../hooks/useGame";
 import { useAccount } from "../hooks/useAccount";
 import { boardInteractionProps } from "../lib/boardInteraction";
+import { ADAPTIVE_BOT_ID, hasAdaptiveElo, setAdaptiveElo } from "../lib/adaptive";
 
 export default function PlayPage() {
   const game = useGame();
@@ -24,11 +25,16 @@ export default function PlayPage() {
     }
   }, [mode, game]);
 
+  // Niveau Adaptatif : un joueur connecté part de son Elo, s'il n'a pas encore d'estimation ici.
+  useEffect(() => {
+    if (authenticated && profile?.rating && !hasAdaptiveElo()) setAdaptiveElo(profile.rating.elo);
+  }, [authenticated, profile]);
+
   const board = state?.board ?? emptyBoard();
   const boardUi = boardInteractionProps(state ?? undefined);
   const botOptions = game.bots.map((b) => ({
     value: b.id,
-    label: b.name,
+    label: b.id === ADAPTIVE_BOT_ID ? `${b.name} (≈ ${game.adaptiveElo} Elo)` : b.name,
     title: b.description,
   }));
   const eloBadge =

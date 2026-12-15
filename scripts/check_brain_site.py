@@ -75,15 +75,24 @@ if not brain_bot.is_available():
 
 print("Avec le cerveau :")
 reg = BotRegistry()
-ids = [b["id"] for b in reg.list_bots()]
+ids = [b["id"] for b in reg.list_bots() if not b.get("adaptive")]
 check(ids == [f"brain_{i}" for i in range(1, 6)], "échelle du cerveau : 5 niveaux dans l'ordre")
-check([b["name"] for b in reg.list_bots()] == ["Facile", "Intermédiaire", "Difficile", "Hardcore", "Extrême"],
+check([b["name"] for b in reg.list_bots()] == ["Facile", "Intermédiaire", "Difficile", "Hardcore", "Extrême", "Adaptatif"],
       "noms des niveaux")
 check(all(reg.is_valid_bot(f"level_{i}") for i in range(1, 7)), "les anciens niveaux restent jouables")
 os.environ["BRAIN_LADDER"] = "0"
 check([b["id"] for b in reg.list_bots()] == [f"level_{i}" for i in range(1, 7)], "BRAIN_LADDER=0 : ancienne échelle")
 del os.environ["BRAIN_LADDER"]
 
+from api.services.elo import bot_elo, bot_level  # noqa: E402
+
+check(ids == [b["id"] for b in reg.list_bots()][:5] and reg.list_bots()[-1]["id"] == "brain_auto",
+      "niveau Adaptatif proposé après Extrême")
+check(reg.is_valid_bot("brain_auto_1650") and not reg.is_valid_bot("brain_auto_x"), "identifiants Adaptatif")
+check(bot_elo("brain_auto_1650") == 1650 and bot_level("brain_auto_1650") == 2 and bot_level("brain_auto_2200") == 5,
+      "Elo et niveau du bot Adaptatif")
+rr = [reg.auto_config(e).get("random_rate", 0) for e in range(1000, 1950, 50)]
+check(all(a >= b for a, b in zip(rr, rr[1:])), "Adaptatif : moins de coups au hasard quand l'Elo monte")
 random.seed(4)
 illegal, slow, worst = 0, 0, 0.0
 for g in range(6):

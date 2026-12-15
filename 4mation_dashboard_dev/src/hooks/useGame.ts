@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ADAPTIVE_BOT_ID, apiBotId, getAdaptiveElo, updateAdaptiveElo } from "../lib/adaptive";
 import { rememberGame } from "../lib/recentGames";
 import {
   aiMove,
@@ -101,13 +102,14 @@ export function useGame() {
   const wasTerminalRef = useRef(false);
   const botsRef = useRef(bots);
   const modeRef = useRef(mode);
+  const [adaptiveElo, setAdaptiveEloState] = useState(getAdaptiveElo);
   const botIdRef = useRef(selectedBotId);
   modeRef.current = mode;
   botIdRef.current = selectedBotId;
   botsRef.current = bots;
 
   const botIdForMode = useCallback(
-    (m: GameMode) => (m === "standard" ? botIdRef.current : undefined),
+    (m: GameMode) => (m === "standard" ? apiBotId(botIdRef.current) : undefined),
     []
   );
 
@@ -204,6 +206,10 @@ export function useGame() {
       setMessage(statusMessage(next, modeRef.current, saved));
 
       if (next.is_terminal && !wasTerminalRef.current) {
+        if (modeRef.current === "standard" && botIdRef.current === ADAPTIVE_BOT_ID) {
+          const w = next.winner;
+          setAdaptiveEloState(updateAdaptiveElo(!w ? 0.5 : w === 1 ? 1 : 0));
+        }
         // gardée sur l'appareil pour les puzzles « Mes erreurs »
         rememberGame(next.history ?? [], 1, opponentNameForMode(modeRef.current));
         showGameOverOverlay(
@@ -278,11 +284,11 @@ export function useGame() {
         if (modeRef.current === "standard" && !res.terminal && res.next_player === 2) {
           setMessage("Réflexion de l'IA…");
           try {
-            const ai = await aiMove(botIdRef.current);
+            const ai = await aiMove(apiBotId(botIdRef.current));
             finalState = ai.state;
             saved = ai.saved_game ?? saved;
           } catch {
-            const ai = await aiMove(botIdRef.current);
+            const ai = await aiMove(apiBotId(botIdRef.current));
             finalState = ai.state;
             saved = ai.saved_game ?? saved;
           }
@@ -302,7 +308,7 @@ export function useGame() {
         if (finalState?.current_player === 2 && modeRef.current === "standard") {
           try {
             setMessage("Réflexion de l'IA…");
-            const ai = await aiMove(botIdRef.current);
+            const ai = await aiMove(apiBotId(botIdRef.current));
             finalState = ai.state;
             saved = ai.saved_game ?? saved;
           } catch (aiErr) {
@@ -329,7 +335,7 @@ export function useGame() {
     setMessage("Réflexion de l'IA…");
     setError(null);
     try {
-      const ai = await aiMove(botIdRef.current);
+      const ai = await aiMove(apiBotId(botIdRef.current));
       applyState(ai.state, ai.saved_game ?? undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erreur inconnue");
@@ -430,6 +436,7 @@ export function useGame() {
     bots,
     selectedBotId,
     setSelectedBotId,
+    adaptiveElo,
     mode,
     setMode,
     busy,

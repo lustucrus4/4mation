@@ -20,9 +20,13 @@ NAV = [("Jouer", "Jouer.dc.html"), ("Apprendre", "Apprendre.dc.html"),
        ("Analyser", "Analyser.dc.html"), ("Profil", "Profil.dc.html")]
 
 
-def header(active=None):
+def header(active=None, admin=False):
+    """En-tête commun. admin=True : vue d'un compte administrateur (entrée « Admin » en plus)."""
     links = []
-    for label, href in NAV:
+    nav = [(l, "ProfilAdmin.dc.html" if admin and l == "Profil" else h) for l, h in NAV]
+    if admin:
+        nav.append(("Admin", "Coulisses.dc.html"))
+    for label, href in nav:
         if label == active:
             links.append(f'<a href="{href}" style="padding: 12px 12px; color: {TX}; text-decoration: none; '
                          f'box-shadow: inset 0 -2px 0 {TX}">{label}</a>')
@@ -37,22 +41,29 @@ def header(active=None):
 <nav aria-label="Navigation principale" style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 500">
 {chr(10).join(links)}
 </nav>
-<a href="Profil.dc.html" style="margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid {NEUT}; border-radius: 6px; color: {TX}; font-size: 15px; font-weight: 500; text-decoration: none"><span>Paul</span><span style="font-family: {MONO}; font-size: 13px; color: {MUT}">1540 Elo</span></a>
+<a href="{'ProfilAdmin' if admin else 'Profil'}.dc.html" style="margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid {NEUT}; border-radius: 6px; color: {TX}; font-size: 15px; font-weight: 500; text-decoration: none"><span>{'Lucien' if admin else 'Paul'}</span><span style="font-family: {MONO}; font-size: 13px; color: {WARN if admin else MUT}">{'admin' if admin else '1540 Elo'}</span></a>
 </div>
 </header>'''
+
+
+def admin_band():
+    """Bandeau affiché sous l'en-tête des pages réservées aux administrateurs."""
+    return (f'<div style="border-bottom: 1px solid {LINE}; background: {PANEL}">'
+            f'<p style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 8px clamp(16px, 3vw, 40px); font-size: 14px; color: {MUT}">'
+            f'<span style="margin-right: 10px; font-family: {MONO}; font-size: 13px; letter-spacing: 1px; color: {WARN}">ADMIN</span>'
+            f'Page réservée aux comptes administrateurs. Les autres joueurs ne voient ni cette page ni ses liens.</p></div>')
 
 
 def footer():
     return f'''<footer style="border-top: 1px solid {LINE}">
 <div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 14px clamp(16px, 3vw, 40px); display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; font-size: 14px; color: {MUT}">
 <span>4mation · solveur exact 7×7</span>
-<a href="Coulisses.dc.html" style="margin-left: auto; padding: 10px 0">Coulisses : entraînement</a>
-<a href="#" style="padding: 10px 0">Avancement du solveur</a>
+<a href="Regles.dc.html" style="margin-left: auto; padding: 10px 0">Règles du jeu</a>
 </div>
 </footer>'''
 
 
-def page(name, title, active, body, h, script=None, extra_css=""):
+def page(name, title, active, body, h, script=None, extra_css="", admin=False):
     """Écrit project/<name>.dc.html et l'aperçu statique."""
     script = script or "class Component extends DCLogic {\n  renderVals() { return {}; }\n}"
     props = json.dumps({"$preview": {"width": 1280, "height": h}}, separators=(',', ':'))
@@ -73,7 +84,8 @@ a{{color:{MUT}}}a:hover{{color:{TX}}}
 {extra_css}</style>
 </helmet>
 <div style="min-height: 100vh; box-sizing: border-box; background: {BG}; color: {TX}; font-family: 'Saira', sans-serif; display: flex; flex-direction: column">
-{header(active)}
+{header(active, admin)}
+{admin_band() if admin else ""}
 <main style="flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px">
 {body}
 </main>

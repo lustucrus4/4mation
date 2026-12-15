@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>4mation, coulisses de l'entraînement</title>
+<title>4mation, entraînement du cerveau</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -26,13 +26,16 @@ a{color:#B4AFE0}a:hover{color:#F4F2FF}
 <a href="Jouer.dc.html" style="padding: 12px 12px; text-decoration: none">Jouer</a>
 <a href="Apprendre.dc.html" style="padding: 12px 12px; text-decoration: none">Apprendre</a>
 <a href="Analyser.dc.html" style="padding: 12px 12px; text-decoration: none">Analyser</a>
-<a href="Profil.dc.html" style="padding: 12px 12px; text-decoration: none">Profil</a>
+<a href="ProfilAdmin.dc.html" style="padding: 12px 12px; text-decoration: none">Profil</a>
+<a href="Coulisses.dc.html" style="padding: 12px 12px; color: #F4F2FF; text-decoration: none; box-shadow: inset 0 -2px 0 #F4F2FF">Admin</a>
 </nav>
-<a href="Profil.dc.html" style="margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid #4A4590; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 500; text-decoration: none"><span>Paul</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #B4AFE0">1540 Elo</span></a>
+<a href="ProfilAdmin.dc.html" style="margin-left: auto; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border: 1px solid #4A4590; border-radius: 6px; color: #F4F2FF; font-size: 15px; font-weight: 500; text-decoration: none"><span>Lucien</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #FFC857">admin</span></a>
 </div>
 </header>
+<div style="border-bottom: 1px solid #2A2658; background: #17143A"><p style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 8px clamp(16px, 3vw, 40px); font-size: 14px; color: #B4AFE0"><span style="margin-right: 10px; font-family: 'JetBrains Mono', monospace; font-size: 13px; letter-spacing: 1px; color: #FFC857">ADMIN</span>Page réservée aux comptes administrateurs. Les autres joueurs ne voient ni cette page ni ses liens.</p></div>
 <main style="flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 28px clamp(16px, 3vw, 40px) 48px">
-<p style="margin: 0px 0 0; font-size: 14px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: #B4AFE0">Coulisses</p>
+<nav aria-label="Pages d’administration" style="display: flex; flex-wrap: wrap; gap: 0 28px; margin-bottom: 24px; border-bottom: 1px solid #2A2658; font-size: 16px"><a href="Coulisses.dc.html" style="padding: 12px 4px; color: #F4F2FF; font-weight: 600; text-decoration: none; box-shadow: inset 0 -2px 0 #FF3D9A">Entraînement du cerveau</a><a href="Solveur.dc.html" style="padding: 12px 4px; font-weight: 500; text-decoration: none">Avancement du solveur</a></nav>
+<p style="margin: 0px 0 0; font-size: 14px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: #B4AFE0">Administration</p>
 <h1 style="margin: 8px 0 0; font-family: 'Michroma', sans-serif; font-weight: 400; font-size: 28px; line-height: 1.25; letter-spacing: 1px">ENTRAÎNEMENT DU CERVEAU</h1>
 <p style="margin: 10px 0 0; font-size: 16px; line-height: 1.5; color: #B4AFE0">Le cerveau apprend en jouant contre lui-même. Cette page suit l’entraînement en cours.</p>
 <div style="margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px">
@@ -48,13 +51,12 @@ a{color:#B4AFE0}a:hover{color:#F4F2FF}
 <footer style="border-top: 1px solid #2A2658">
 <div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 14px clamp(16px, 3vw, 40px); display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center; font-size: 14px; color: #B4AFE0">
 <span>4mation · solveur exact 7×7</span>
-<a href="Coulisses.dc.html" style="margin-left: auto; padding: 10px 0">Coulisses : entraînement</a>
-<a href="#" style="padding: 10px 0">Avancement du solveur</a>
+<a href="Regles.dc.html" style="margin-left: auto; padding: 10px 0">Règles du jeu</a>
 </div>
 </footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":830}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":950}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

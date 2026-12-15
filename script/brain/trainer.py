@@ -21,7 +21,7 @@ from model import BrainNet
 
 def load_selfplay(files, device, max_positions):
     """Charge les derniers fichiers d'auto-jeu (les plus récents d'abord) jusqu'à max_positions."""
-    xs, pis, vs = [], [], []
+    xs, pis, vs, var = [], [], [], []
     total = 0
     for f in sorted(files, key=lambda p: p.stat().st_mtime, reverse=True):
         d = np.load(f)
@@ -32,6 +32,7 @@ def load_selfplay(files, device, max_positions):
             if len(e) == len(v):
                 v = np.where(e >= 0, e, v).astype(np.int8)
         xs.append(d["x"]); pis.append(d["pi"]); vs.append(v)
+        var.append(np.full(len(v), f.name.startswith("varied")))
         total += len(d["value"])
         if total >= max_positions:
             break
@@ -41,7 +42,27 @@ def load_selfplay(files, device, max_positions):
         "x": torch.from_numpy(np.concatenate(xs)[:max_positions]).to(device),
         "pi": torch.from_numpy(np.concatenate(pis)[:max_positions].astype(np.float32)).to(device),
         "value": torch.from_numpy(np.concatenate(vs)[:max_positions].astype(np.int64)).to(device),
+        "varied": torch.from_numpy(np.flatnonzero(np.concatenate(var)[:max_positions])).to(device),
     }
+
+
+VARIED_SHARE = 1 / 3  # part visée des parties contre adversaires variés dans l'auto-jeu appris
+VARIED_EPOCHS = 12  # ... sans revoir chaque position plus de ~12 fois (x 8 symétries possibles)
+
+
+def varied_share(sp, steps, b_sp):
+    if sp is None or b_sp <= 0:
+        return 0.0
+    return min(VARIED_SHARE, VARIED_EPOCHS * len(sp["varied"]) / max(1, steps * b_sp))
+
+
+def sample_sp(sp, b, share, dev):
+    """Indices d'auto-jeu : une part `share` vient des parties contre adversaires variés."""
+    idx = torch.randint(0, len(sp["value"]), (b,), device=dev)
+    k = int(np.random.binomial(b, share)) if share > 0 else 0
+    if k:
+        idx[:k] = sp["varied"][torch.randint(0, len(sp["varied"]), (k,), device=dev)]
+    return idx
 
 
 _TB_CACHE = {}
@@ -155,7 +176,9 @@ def train_challenger(champion_ck, selfplay_files, out_ck, *, steps=4000, bs=1024
         # Chaque position d'auto-jeu vue ~sp_epochs fois : avec peu de parties, on évite
         # de les apprendre par cœur (et d'oublier la base).
         steps = int(min(steps, max(min_steps, sp_epochs * n_sp / max(b_sp, 1))))
+    share = varied_share(sp, steps, b_sp)
     log(f"challenger : {n_sp} positions d'auto-jeu, {tb['n']} de la base, {steps} pas")
+    log(f"adversaires variés : {0 if sp is None else len(sp['varied'])} positions, {share:.1%} de l'auto-jeu appris")
     t0 = time.time()
     rv = rp = 0.0
     for step in range(steps):
@@ -170,7 +193,7 @@ def train_challenger(champion_ck, selfplay_files, out_ck, *, steps=4000, bs=1024
         xt, mt = aug(xb, mb, sym)
         xs_list, ys_list = [xt], [yt]
         if b_sp > 0:
-            isp = torch.randint(0, n_sp, (b_sp,), device=dev)
+            isp = sample_sp(sp, b_sp, share, dev)
             ssp = torch.randint(0, 8, (b_sp,), device=dev)
             xsp, _ = aug(sp["x"][isp], torch.full((b_sp,), -1, device=dev, dtype=torch.long), ssp)
             pi = torch.gather(sp["pi"][isp], 1, aug.inv[ssp])

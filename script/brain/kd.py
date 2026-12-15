@@ -19,7 +19,7 @@ import torch.nn.functional as F
 
 from dataset import SymAug
 from model import BrainNet, load_checkpoint
-from trainer import load_selfplay, sample_tb, tablebase_data
+from trainer import load_selfplay, sample_sp, sample_tb, tablebase_data, varied_share
 
 
 def train_kd(teacher_ck, selfplay_files, out_ck, *, init_ck=None, fresh_config=None, steps=6000, bs=1024,
@@ -41,6 +41,7 @@ def train_kd(teacher_ck, selfplay_files, out_ck, *, init_ck=None, fresh_config=N
     n_sp = 0 if sp is None else len(sp["value"])
     b_tb = bs if n_sp == 0 else int(bs * tb_fraction)
     b_sp = bs - b_tb
+    share = varied_share(sp, steps, b_sp)
     log(f"distillation : professeur {teacher.config}, élève {net.config}, {n_sp} positions d'auto-jeu, "
         f"{tb['n']} de la base, {steps} pas, poids professeur {kd_weight}")
     t0 = time.time()
@@ -56,7 +57,7 @@ def train_kd(teacher_ck, selfplay_files, out_ck, *, init_ck=None, fresh_config=N
         xt, mt = aug(xb, mb, sym)
         xs, ys = [xt], [yt]
         if b_sp > 0:
-            isp = torch.randint(0, n_sp, (b_sp,), device=dev)
+            isp = sample_sp(sp, b_sp, share, dev)
             ssp = torch.randint(0, 8, (b_sp,), device=dev)
             xsp, _ = aug(sp["x"][isp], torch.full((b_sp,), -1, device=dev, dtype=torch.long), ssp)
             pi = torch.gather(sp["pi"][isp], 1, aug.inv[ssp])

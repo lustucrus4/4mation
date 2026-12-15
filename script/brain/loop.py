@@ -199,7 +199,9 @@ class Loop:
     def selfplay(self, it):
         c = self.cfg
         out = self.root / "selfplay" / f"iter_{it:03d}"
-        per = c["games_per_iter"] // c["workers"]
+        ck_jeu = str(self.state.get("prof_ck") or self.champion_ck())
+        n_var = c.get("varied_games", 0)  # parties contre adversaires variés (moitié anciennes générations, moitié site)
+        per = (c["games_per_iter"] - n_var) // c["workers"]
         procs = []
         logs = []
         self.wait_ram()
@@ -207,20 +209,50 @@ class Loop:
             lf = open(out.parent / f"iter_{it:03d}_w{w}.log", "a", encoding="utf-8")
             logs.append(lf)
             procs.append(subprocess.Popen(
-                [PY, str(HERE / "selfplay.py"), "--ck", str(self.state.get("prof_ck") or self.champion_ck()), "--games", str(per),
+                [PY, str(HERE / "selfplay.py"), "--ck", ck_jeu, "--games", str(per),
                  "--batch", str(c["batch"]), "--sims", str(c["sims"]), "--out", str(out),
                  "--tag", f"w{w}", "--seed", str(it * 1000 + w),
                  "--solver-leaf", str(c.get("solver_leaf", 0)), "--solver-root", str(c.get("solver_root", 0))],
                 cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT))
+        var_procs = []
+        for j, kind in enumerate(("gens", "site") if n_var else ()):
+            lf = open(out.parent / f"iter_{it:03d}_varied_{kind}.log", "a", encoding="utf-8")
+            logs.append(lf)
+            var_procs.append(subprocess.Popen(
+                [PY, "-u", str(HERE / "varied.py"), "--ck", ck_jeu, "--kind", kind, "--games", str(n_var // 2),
+                 "--batch", "32", "--sims", str(c["sims"]), "--out", str(out),
+                 "--tag", f"varied_{kind}", "--seed", str(it * 1000 + 100 + j)],
+                cwd=str(HERE), stdout=lf, stderr=subprocess.STDOUT))
         while any(p.poll() is None for p in procs):
             self.check_level6()
             time.sleep(10)
+        # adversaires variés : 15 min de plus au maximum ; un échec ici n'arrête pas la boucle
+        t_fin = time.time() + 900
+        while any(p.poll() is None for p in var_procs) and time.time() < t_fin:
+            time.sleep(10)
+        for p in var_procs:
+            if p.poll() is None:
+                p.terminate()
+            elif p.returncode != 0:
+                self.log(f"[itération {it}] adversaires variés : un processus a échoué (code {p.returncode}), on continue")
         for lf in logs:
             lf.close()
         bad = [p.returncode for p in procs if p.returncode != 0]
         if bad:
             raise RuntimeError(f"auto-jeu : un processus a échoué (codes {bad}), voir {out.parent}")
         n_pos = sum(len(np.load(f)["value"]) for f in out.glob("*.npz") if not f.name.endswith(".tmp.npz"))
+        for kind in (("gens", "site") if n_var else ()):
+            tail = [x for x in (out.parent / f"iter_{it:03d}_varied_{kind}.log").read_text(encoding="utf-8").splitlines()
+                    if x.startswith("{")]
+            tot = {}
+            for x in tail:
+                for opp, r in json.loads(x)["V/N/D"].items():
+                    t = tot.setdefault(opp, [0, 0, 0])
+                    for q in r.values():
+                        for i in range(3):
+                            t[i] += q[i]
+            self.log(f"[itération {it}] adversaires variés ({kind}), V/N/D du professeur : "
+                     + " ; ".join(f"{k} {v[0]}/{v[1]}/{v[2]}" for k, v in sorted(tot.items())))
         return per * c["workers"], n_pos
 
     def selfplay_files(self):
@@ -400,7 +432,10 @@ class Loop:
         done_iters = 0
         t_start = time.time()
         while c["iters"] == 0 or done_iters < c["iters"]:
-            if self.hours and time.time() - t_start >= self.hours * 3600 and st["phase"] == "selfplay":
+            # pas de nouveau tour s'il ne peut pas finir vers l'heure demandée (10 min de marge)
+            recent = [h["duree_min"] for h in st["historique"][-3:] if h.get("duree_min")]
+            est = max(0.0, (sorted(recent)[len(recent) // 2] if recent else 0.0) - 10) * 60
+            if self.hours and time.time() - t_start + est >= self.hours * 3600 and st["phase"] == "selfplay":
                 self.log(f"Durée demandée atteinte ({self.hours} h) : arrêt propre, état sauvegardé.")
                 if self.l6_proc is not None and self.l6_proc.poll() is None:
                     self.l6_proc.terminate()
@@ -556,6 +591,7 @@ def main():
     ap.add_argument("--hours", type=float, default=0.0, help="durée max (0 = sans fin) ; arrêt à la fin d'une itération")
     ap.add_argument("--selfplay-sims", type=int, default=0, help="simulations par coup en auto-jeu (0 = réglage par défaut)")
     ap.add_argument("--prof", action="store_true", help="mode professeur -> élève")
+    ap.add_argument("--varied", type=int, default=0, help="parties par tour contre adversaires variés (0 = aucune)")
     ap.add_argument("--until", default=None, help='heure de fin "AAAA-MM-JJ HH:MM" (remplace --hours)')
     a = ap.parse_args()
     cfg = dict(TEST if a.test else FULL)
@@ -565,6 +601,7 @@ def main():
         cfg.update(PROF)
         if a.test:
             cfg.update(prof_init_steps=200, prof_steps=100, kd_steps=100, juge_games=2)
+    cfg["varied_games"] = a.varied
     root = Path(a.root) if a.root else HERE / ("test_run" if a.test else "run")
     hours = a.hours
     if a.until:

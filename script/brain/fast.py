@@ -13,7 +13,6 @@ import time
 from pathlib import Path
 
 import numpy as np
-import torch
 
 from mcts import backup, evaluate_nodes, select_leaf
 
@@ -21,6 +20,8 @@ VLOSS = 1.0  # perte virtuelle par chemin en cours d'évaluation
 
 
 def export_onnx(ck, out=None) -> Path:
+    import torch
+
     from model import load_checkpoint
 
     out = Path(out or Path(ck).with_suffix(".onnx"))
@@ -84,6 +85,8 @@ def run_search_vl(root, sims, ev, oracle, batch=8):
 
 
 def bench(ck, seconds=3.0):
+    import torch
+
     from mcts import Evaluator, TablebaseOracle, make_root, run_search
     from model import load_checkpoint
 
@@ -119,6 +122,8 @@ def bench(ck, seconds=3.0):
 
 def check(ck, n=2000):
     """Écart entre PyTorch et ONNX sur des positions de la base."""
+    import torch
+
     from dataset import load_npz
     from model import load_checkpoint
 

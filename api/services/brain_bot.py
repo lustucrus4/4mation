@@ -1,0 +1,140 @@
+"""Bot « cerveau » : le réseau valeur + politique entraîné en local (script/brain), joué sur CPU.
+
+Ordre de décision (identique au bot du serveur local de script/brain) :
+  1. coup d'un certificat de GAIN prouvé (livre de preuves) ;
+  2. fin de partie résolue exactement (<= 16 cases vides, dans le budget de temps) ;
+  3. coup de NON-PERTE prouvée (ouvertures nulles) ;
+  4. recherche MCTS guidée par le réseau, arrêtée au temps (1 s visée, 2 s au maximum).
+
+Fichiers (models/cerveau/, préparés par script/brain/export_site.py) : cerveau.onnx et
+les livres en tableaux triés, ouverts en mémoire partagée (mmap) : les workers de l'API
+ne chargent pas chacun ~1 Go de dictionnaires.
+
+Configuration : BRAIN_DIR (dossier des fichiers), BRAIN_THREADS (fils ONNX, défaut 2),
+BRAIN_TIME_S / BRAIN_TIME_MAX_S (1.0 / 2.0), BRAIN_TABLEBASE (base lue en lecture seule
+pour les fins de partie, défaut : celle du moteur).
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import sys
+import threading
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple
+
+import numpy as np
+
+logger = logging.getLogger(__name__)
+
+REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+BRAIN_SRC = REPO_ROOT / "script" / "brain"
+for p in (REPO_ROOT / "script", BRAIN_SRC):
+    if str(p) not in sys.path:
+        sys.path.append(str(p))
+
+
+def brain_dir() -> Path:
+    return Path(os.environ.get("BRAIN_DIR") or REPO_ROOT / "models" / "cerveau")
+
+
+def is_available() -> bool:
+    d = brain_dir()
+    if not (d / "cerveau.onnx").exists():
+        return False
+    try:
+        import onnxruntime  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+class _SortedTable:
+    """Clés triées (n, 51) en mmap ; .get(clé) -> coup ou None (recherche dichotomique)."""
+
+    def __init__(self, keys_path: Path, moves_path: Path):
+        self.keys = np.load(keys_path, mmap_mode="r")
+        self.view = self.keys.view(f"V{self.keys.shape[1]}").ravel()
+        self.moves = np.load(moves_path, mmap_mode="r")
+
+    def get(self, key: bytes) -> Optional[int]:
+        k = np.frombuffer(key, dtype=f"V{len(key)}")[0]
+        i = int(np.searchsorted(self.view, k))
+        if i < len(self.view) and self.view[i] == k:
+            return int(self.moves[i])
+        return None
+
+
+def _book(name: str):
+    from proofs import ProofBook
+
+    book = ProofBook.__new__(ProofBook)  # même .move() (8 symétries), autre stockage
+    d = brain_dir()
+    book.table = _SortedTable(d / f"{name}_cles.npy", d / f"{name}_coups.npy")
+    return book
+
+
+def _default_tablebase() -> Optional[Path]:
+    env = os.environ.get("BRAIN_TABLEBASE") or os.environ.get("ENGINE_TABLEBASE")
+    p = Path(env) if env else REPO_ROOT / "script" / "solver" / "data" / "tablebase.db"
+    return p if p.exists() else None
+
+
+class BrainBot:
+    """Joueur « cerveau » pour un GameEngine du site. Un appel à la fois (verrou)."""
+
+    def __init__(self, time_s: Optional[float] = None, time_max_s: Optional[float] = None,
+                 sims: Optional[int] = None, use_books: bool = True, temperature: float = 0.0,
+                 random_rate: float = 0.0, solve_max: int = 16):
+        from endgame import EndgameSolver
+        from fast import OnnxEvaluator
+        from mcts import TablebaseOracle
+        from player import BrainPlayer
+
+        self.temperature = temperature
+        self.random_rate = random_rate
+        threads = int(os.environ.get("BRAIN_THREADS", "2"))
+        t = float(time_s if time_s is not None else os.environ.get("BRAIN_TIME_S", "1.0"))
+        tmax = float(time_max_s if time_max_s is not None else os.environ.get("BRAIN_TIME_MAX_S", "2.0"))
+        if sims:  # nombre fixe de simulations (niveaux bridés) : pas de budget de temps
+            t = tmax = 0.0
+        tb = _default_tablebase()
+        self.oracle = TablebaseOracle(str(tb) if tb else None, cache_size=100_000)
+        self.player = BrainPlayer(
+            OnnxEvaluator(brain_dir() / "cerveau.onnx", threads), self.oracle, sims=sims or 400,
+            solve_max=solve_max, proofbook=_book("preuves") if use_books else None,
+            nonloss=_book("non_perte") if use_books else None, time_target=t, time_max=tmax)
+        self.player.solver = EndgameSolver(cache_size=300_000, max_nodes=3_000_000)
+        self.rng = np.random.default_rng()
+        self._lock = threading.Lock()
+        logger.info("Cerveau chargé (%s, %d fils, %.1f s / %.1f s, tablebase %s)",
+                    brain_dir() / "cerveau.onnx", threads, t, tmax, tb)
+
+    @staticmethod
+    def _position(engine) -> Tuple[np.ndarray, int, Optional[Tuple[int, int]]]:
+        state = engine.get_state()
+        board = np.asarray(state.board, dtype=np.int8).copy()
+        last = None
+        if state.action_history:
+            _, r, c = state.action_history[-1]
+            last = (int(r), int(c))
+        return board, int(state.current_player), last
+
+    def choose_move(self, engine) -> Optional[Tuple[int, int]]:
+        valid = engine.get_valid_actions()
+        if not valid:
+            return None
+        if self.random_rate > 0 and self.rng.random() < self.random_rate:
+            return tuple(valid[int(self.rng.integers(len(valid)))])
+        board, player, last = self._position(engine)
+        with self._lock:
+            mv = int(self.player.move(board, player, last, self.rng))
+        move = divmod(mv, 7)
+        if move not in valid:  # ne devrait jamais arriver : sécurité
+            logger.warning("Cerveau : coup illégal %s, repli", move)
+            return valid[0]
+        return move
+
+    def last_info(self) -> Dict[str, Any]:
+        return dict(self.player.last)

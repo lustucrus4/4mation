@@ -248,6 +248,14 @@ class DifficultyBot:
         return valid_actions[0]
 
 
+def _brain_available() -> bool:
+    try:
+        from api.services.brain_bot import is_available
+    except Exception:  # pragma: no cover - dépendance absente
+        return False
+    return is_available()
+
+
 class BotRegistry:
     """Catalogue et instanciation des 6 niveaux de difficulté."""
 
@@ -357,13 +365,21 @@ class BotRegistry:
             "blunder_rate": 0.0,
             "inaccuracy_rate": 0.0,
         },
+        # Cerveau (réseau entraîné, script/brain) : preuves + fin exacte + recherche à ~1 s par coup.
+        # N'apparaît que si models/cerveau/ et onnxruntime sont présents (sinon : 6 niveaux).
+        "level_7": {
+            "name": "Niveau 7 — Extrême",
+            "description": "Le cerveau entraîné : joue les preuves et réfléchit environ 1 s par coup",
+            "level": 7,
+            "brain": {},
+        },
     }
 
     def __init__(self) -> None:
         self._bots: Dict[str, DifficultyBot] = {}
 
     def list_bots(self) -> List[Dict[str, Any]]:
-        """Les six niveaux, triés du plus facile au plus dur.
+        """Les niveaux (6, plus le cerveau s'il est installé), triés du plus facile au plus dur.
 
         Le tri est explicite (et non l'ordre d'insertion du dictionnaire) : l'API ne doit
         jamais présenter l'échelle dans un autre ordre, sinon le joueur choisirait un
@@ -380,14 +396,21 @@ class BotRegistry:
             for bot_id, meta in sorted(
                 self._LEVELS.items(), key=lambda item: item[1]["level"]
             )
+            if "brain" not in meta or _brain_available()
         ]
 
     def is_valid_bot(self, bot_id: str) -> bool:
-        return bot_id in self._LEVELS
+        meta = self._LEVELS.get(bot_id)
+        return meta is not None and ("brain" not in meta or _brain_available())
 
     def _get_bot(self, bot_id: str) -> DifficultyBot:
         if bot_id not in self._bots:
             cfg = self._LEVELS[bot_id]
+            if "brain" in cfg:
+                from api.services.brain_bot import BrainBot
+
+                self._bots[bot_id] = BrainBot(**cfg["brain"])
+                return self._bots[bot_id]
             self._bots[bot_id] = DifficultyBot(
                 depth=cfg["depth"],
                 time_budget_ms=cfg["time_budget_ms"],

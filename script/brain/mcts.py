@@ -18,7 +18,6 @@ import math
 from collections import OrderedDict
 
 import numpy as np
-import torch
 
 from common import N, SYM_PERM, encode_planes, is_win, legal_mask, open_ro
 
@@ -105,8 +104,13 @@ class Evaluator:
         self.net = net
         self.device = device
 
-    @torch.no_grad()
     def __call__(self, x: np.ndarray):
+        import torch  # import tardif : le site (ONNX) n'a pas torch
+
+        with torch.no_grad():
+            return self._call(torch, x)
+
+    def _call(self, torch, x):
         t = torch.from_numpy(x).to(self.device).float()
         with torch.autocast("cuda", dtype=torch.bfloat16, enabled=self.device == "cuda"):
             v, p = self.net(t)

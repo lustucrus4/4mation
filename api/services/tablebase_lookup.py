@@ -102,7 +102,6 @@ class TablebaseLookup:
             return analysis
 
         best_wr = max(float(m["win_rate"]) for m in moves)
-        worst_wr = min(float(m["win_rate"]) for m in moves)
         for m in moves:
             wr = float(m["win_rate"])
             m["proven_loss"] = exact and wr <= 0.005
@@ -114,9 +113,11 @@ class TablebaseLookup:
         # la valeur était pourtant démontrée, ce qui contredisait le label « Exact ».
         if exact and best_wr >= 0.995:
             analysis["position_status"] = "proven_winning"
-        elif exact and worst_wr <= 0.005:
+        elif exact and best_wr <= 0.005:
+            # Perdante = même le MEILLEUR coup perd. (Auparavant `worst_wr` : une position
+            # nulle où un seul coup perd était affichée « perdante prouvée ».)
             analysis["position_status"] = "proven_losing"
-        elif exact and all(abs(float(m["win_rate"]) - 0.5) < 0.01 for m in moves):
+        elif exact and abs(best_wr - 0.5) < 0.01:  # le meilleur coup tient la nulle
             analysis["position_status"] = "proven_draw"
         else:
             analysis["position_status"] = "estimated"

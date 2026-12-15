@@ -28,6 +28,7 @@ import {
 
 const MCTS_BUDGET_MS = 600;
 const BOT_KEY = "4mation_bot_id";
+const COLOR_KEY = "4mation.humanColor";
 const MODE_KEY = "4mation_mode";
 
 export interface AnalysisView {
@@ -53,13 +54,18 @@ function loadMode(): GameMode {
   return m === "learning" ? "learning" : "standard";
 }
 
-function statusMessage(state: GameState, mode: GameMode, saved?: SavedGameInfo | null): string {
+function statusMessage(
+  state: GameState,
+  mode: GameMode,
+  saved?: SavedGameInfo | null,
+  me = 1
+): string {
   let base: string;
   if (state.is_terminal) {
-    if (state.winner === 1) base = "Vous avez gagné ! 🎉";
-    else if (state.winner === 2) base = mode === "learning" ? "Le coach a gagné." : "L'IA a gagné.";
-    else base = "Match nul.";
-  } else if (state.current_player === 1) {
+    if (!state.winner) base = "Match nul.";
+    else if (state.winner === me) base = "Vous avez gagné ! 🎉";
+    else base = mode === "learning" ? "Le coach a gagné." : "L'IA a gagné.";
+  } else if (state.current_player === me) {
     const count = state.valid_actions.length;
     base =
       count >= 49
@@ -103,6 +109,16 @@ export function useGame() {
   const botsRef = useRef(bots);
   const modeRef = useRef(mode);
   const [adaptiveElo, setAdaptiveEloState] = useState(getAdaptiveElo);
+  // Couleur du joueur contre l'IA (1 = rouge, joue en premier ; 2 = bleu). L'entraîneur reste en rouge.
+  const [humanColor, setHumanColorState] = useState(() =>
+    localStorage.getItem(COLOR_KEY) === "2" ? 2 : 1
+  );
+  const humanColorRef = useRef(humanColor);
+  humanColorRef.current = humanColor;
+  const me = useCallback(
+    () => (modeRef.current === "standard" ? humanColorRef.current : 1),
+    []
+  );
   const botIdRef = useRef(selectedBotId);
   modeRef.current = mode;
   botIdRef.current = selectedBotId;
@@ -203,20 +219,21 @@ export function useGame() {
     (next: GameState, saved?: SavedGameInfo | null) => {
       setState(next);
       if (saved) setSavedGame(saved);
-      setMessage(statusMessage(next, modeRef.current, saved));
+      setMessage(statusMessage(next, modeRef.current, saved, me()));
 
       if (next.is_terminal && !wasTerminalRef.current) {
         if (modeRef.current === "standard" && botIdRef.current === ADAPTIVE_BOT_ID) {
           const w = next.winner;
-          setAdaptiveEloState(updateAdaptiveElo(!w ? 0.5 : w === 1 ? 1 : 0));
+          setAdaptiveEloState(updateAdaptiveElo(!w ? 0.5 : w === me() ? 1 : 0));
         }
         // gardée sur l'appareil pour les puzzles « Mes erreurs »
-        rememberGame(next.history ?? [], 1, opponentNameForMode(modeRef.current));
+        rememberGame(next.history ?? [], me(), opponentNameForMode(modeRef.current));
         showGameOverOverlay(
           gameStateToIntro(next, {
             mode: modeRef.current,
             opponentName: opponentNameForMode(modeRef.current),
             savedGame: saved !== undefined ? saved : savedGame,
+            humanColor: me(),
           })
         );
       } else if (!next.is_terminal) {
@@ -233,7 +250,7 @@ export function useGame() {
         setAnalysis(null);
       }
     },
-    [dismissGameOverOverlay, opponentNameForMode, runAnalysis, savedGame, showGameOverOverlay]
+    [dismissGameOverOverlay, me, opponentNameForMode, runAnalysis, savedGame, showGameOverOverlay]
   );
 
   const newGame = useCallback(
@@ -247,9 +264,16 @@ export function useGame() {
       setError(null);
       try {
         await ensureSession(m, botIdForMode(m));
-        const { state: s } = await resetGame(m, botIdForMode(m));
+        const color = m === "standard" ? humanColorRef.current : 1;
+        const { state: s } = await resetGame(m, botIdForMode(m), color);
         setSavedGame(null);
         applyState(s);
+        // Joueur en bleu : l'IA ouvre la partie.
+        if (m === "standard" && color === 2 && !s.is_terminal && s.current_player === 1) {
+          setMessage("Réflexion de l'IA…");
+          const ai = await aiMove(apiBotId(botIdRef.current));
+          applyState(ai.state, ai.saved_game ?? undefined);
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Erreur inconnue");
       } finally {
@@ -281,7 +305,7 @@ export function useGame() {
         saved = res.saved_game;
         applyState(finalState, saved ?? undefined);
 
-        if (modeRef.current === "standard" && !res.terminal && res.next_player === 2) {
+        if (modeRef.current === "standard" && !res.terminal && res.next_player !== me()) {
           setMessage("Réflexion de l'IA…");
           try {
             const ai = await aiMove(apiBotId(botIdRef.current));
@@ -305,7 +329,7 @@ export function useGame() {
           await newGame();
           return;
         }
-        if (finalState?.current_player === 2 && modeRef.current === "standard") {
+        if (finalState && finalState.current_player !== me() && modeRef.current === "standard") {
           try {
             setMessage("Réflexion de l'IA…");
             const ai = await aiMove(apiBotId(botIdRef.current));
@@ -389,6 +413,17 @@ export function useGame() {
     [newGame]
   );
 
+  const setHumanColor = useCallback(
+    (c: number) => {
+      const color = c === 2 ? 2 : 1;
+      setHumanColorState(color);
+      humanColorRef.current = color;
+      localStorage.setItem(COLOR_KEY, String(color));
+      void newGame("standard");
+    },
+    [newGame]
+  );
+
   const setSelectedBotId = useCallback((id: string) => {
     setSelectedBotIdState(id);
     localStorage.setItem(BOT_KEY, id);
@@ -421,6 +456,8 @@ export function useGame() {
         await ensureSession(modeRef.current, botIdForMode(modeRef.current));
         const s = await getState();
         setModeState(s.mode);
+        // Partie déjà finie (rechargement de la page) : ne pas la recompter.
+        wasTerminalRef.current = s.is_terminal;
         applyState(s);
       } catch (err) {
         setError(err instanceof Error ? err.message : "API injoignable");
@@ -437,6 +474,8 @@ export function useGame() {
     selectedBotId,
     setSelectedBotId,
     adaptiveElo,
+    humanColor: mode === "standard" ? humanColor : 1,
+    setHumanColor,
     mode,
     setMode,
     busy,

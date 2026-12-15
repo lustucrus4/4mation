@@ -171,6 +171,10 @@ def _meta_from_request(data: dict) -> dict:
     bot_id = data.get("bot_id")
     if bot_id:
         meta["bot_id"] = str(bot_id)
+    # Couleur du joueur contre l'IA (1 = rouge, en premier ; 2 = bleu). L'entraîneur
+    # (mode apprentissage) garde le joueur en rouge : le coach joue toujours bleu.
+    if data.get("mode", "standard") == "standard" and data.get("human_color") in (1, 2, "1", "2"):
+        meta["human_color"] = int(data["human_color"])
     return meta
 
 

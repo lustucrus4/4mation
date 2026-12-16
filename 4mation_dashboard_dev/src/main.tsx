@@ -3,6 +3,13 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
+// Polices servies par le site lui-même (sous-ensemble latin : accents français compris).
+import "@fontsource/michroma/latin-400.css";
+import "@fontsource/saira/latin-400.css";
+import "@fontsource/saira/latin-500.css";
+import "@fontsource/saira/latin-600.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
 import "./index.css";
 
 const queryClient = new QueryClient({

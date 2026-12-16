@@ -66,7 +66,7 @@ function gameOverMessage(payload: GameOverPayload): string {
 
   if (payload.resign_by === payload.your_color) {
     return payload.end_reason === "disconnect"
-      ? "Connexion perdue — défaite par abandon."
+      ? "Connexion perdue : défaite par abandon."
       : "Abandon.";
   }
 
@@ -74,7 +74,7 @@ function gameOverMessage(payload: GameOverPayload): string {
     payload.winner === payload.your_color &&
     payload.end_reason === "disconnect"
   ) {
-    return `L'adversaire a quitté la partie — victoire !${eloSuffix}`;
+    return `Votre adversaire a quitté la partie : victoire.${eloSuffix}`;
   }
 
   if (payload.winner === payload.your_color) {
@@ -96,7 +96,7 @@ function gameOverSubtitle(payload: GameOverPayload): string {
     return "L'adversaire a abandonné.";
   }
   return payload.winner === payload.your_color
-    ? "Belle partie !"
+    ? "Belle partie."
     : "Dommage, retentez votre chance.";
 }
 
@@ -122,14 +122,14 @@ function toGameOverIntro(payload: GameOverPayload): GameOverIntro {
 function turnMessage(payload: OnlineGameState): string {
   if (payload.is_terminal) {
     return payload.winner === payload.your_color
-      ? "Victoire !"
+      ? "Victoire."
       : payload.winner === null
         ? "Match nul."
         : "Défaite.";
   }
   return payload.current_player === payload.your_color
-    ? "À vous de jouer."
-    : "Tour de l'adversaire…";
+    ? "À vous de jouer sur une case encadrée"
+    : "Votre adversaire réfléchit…";
 }
 
 function filterPlayableActions(
@@ -281,7 +281,7 @@ export function useOnlineGame() {
         yourColor: data.your_color,
       });
       setPhase("match_found");
-      setMessage("Adversaire trouvé !");
+      setMessage("Adversaire trouvé.");
       matchTimerRef.current = setTimeout(finishMatchIntro, MATCH_INTRO_MS);
     },
     [clearMatchTimer, finishMatchIntro]
@@ -310,8 +310,8 @@ export function useOnlineGame() {
         setPhase("idle");
         setMessage(
           data.is_guest
-            ? "Prêt — mode invité (Elo non enregistré)."
-            : "Prêt — lancez une recherche de partie."
+            ? "Prêt à jouer en invité. Votre Elo n'est pas enregistré."
+            : "Prêt à jouer. Lancez une recherche de partie."
         );
       };
 
@@ -365,7 +365,7 @@ export function useOnlineGame() {
         setPhase("idle");
         setMessage(
           data.reason === "disconnect"
-            ? "L'adversaire s'est déconnecté — salle fermée."
+            ? "Votre adversaire s'est déconnecté. La salle est fermée."
             : "L'adversaire a quitté la salle."
         );
       };
@@ -381,7 +381,7 @@ export function useOnlineGame() {
       const onPrivateRematchOpponentReady = (data: { opponent_name?: string }) => {
         if (!mounted.current) return;
         const name = data.opponent_name ?? "L'adversaire";
-        setMessage(`${name} souhaite rejouer — cliquez sur Rejouer pour lancer la partie.`);
+        setMessage(`${name} souhaite rejouer. Choisissez Rejouer pour lancer la partie.`);
       };
 
       const onPrivateSessionRestored = (data: {
@@ -398,8 +398,8 @@ export function useOnlineGame() {
         setPhase("private_session");
         setMessage(
           data.opponent_rematch_ready
-            ? `${data.opponent.display_name} souhaite rejouer — cliquez sur Rejouer.`
-            : `Salle ${data.code} — en attente d'une nouvelle partie.`
+            ? `${data.opponent.display_name} souhaite rejouer. Choisissez Rejouer.`
+            : `Salle ${data.code} : en attente d'une nouvelle partie.`
         );
       };
 
@@ -579,7 +579,7 @@ export function useOnlineGame() {
     dismissGameOverOverlay();
     const s = getSocket();
     if (!s.connected) {
-      setError("Serveur hors ligne — vérifiez la connexion ou réessayez.");
+      setError("Serveur hors ligne. Vérifiez votre connexion ou réessayez.");
       return;
     }
     setError(null);
@@ -619,7 +619,7 @@ export function useOnlineGame() {
   const createPrivate = useCallback(() => {
     const s = getSocket();
     if (!s.connected) {
-      setError("Serveur hors ligne — impossible de créer une salle.");
+      setError("Serveur hors ligne : impossible de créer une salle.");
       return;
     }
     setError(null);
@@ -630,7 +630,7 @@ export function useOnlineGame() {
   const joinPrivate = useCallback((code: string) => {
     const s = getSocket();
     if (!s.connected) {
-      setError("Serveur hors ligne — impossible de rejoindre.");
+      setError("Serveur hors ligne : impossible de rejoindre la salle.");
       return;
     }
     setError(null);

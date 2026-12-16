@@ -1,30 +1,36 @@
 @import "tailwindcss";
 
 /*
- * Design tokens 4mation — repris de l'ADN visuel d'origine (dark néon, accent
- * turquoise, joueurs rouge/bleu). Exposés à Tailwind v4 via @theme : chaque
- * `--color-x` génère les utilitaires bg-x / text-x / border-x.
+ * Jetons visuels 4mation, tirés du jeu de plateau : fond bleu nuit violet, cubes rose et
+ * bleu clair, plateau noir, titres en capitales larges. Exposés à Tailwind v4 via @theme :
+ * chaque `--color-x` génère les utilitaires bg-x / text-x / border-x.
  */
 @theme {
-  --color-night: #1a1a2e;
-  --color-midnight: #16213e;
-  --color-deep: #0f3460;
-  --color-accent: #11f1cc;
-  --color-accent-hover: #0dd4b8;
-  --color-p1: #ff4757;
-  --color-p2: #3742fa;
-  --color-gold: #ffd700;
-  --color-exact: #7bed9f;
-  --color-warn: #feca57;
+  --color-ground: #120f2b;
+  --color-panel: #17143a;
+  --color-line: #2a2658;
+  --color-line2: #2f2b66;
+  --color-tray: #0c0a1f;
+  --color-hover: #221e52;
+  --color-neut: #4a4590;
 
-  --font-sans: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-}
+  --color-rose: #ff3d9a;
+  --color-rose-soft: #ff7dbb;
+  --color-bleu: #46c6ff;
 
-:root {
-  /* Tokens bruts pour les usages hors utilitaires Tailwind */
-  --cell: rgba(255, 255, 255, 0.18);
-  --cell-border: rgba(255, 255, 255, 0.3);
-  --muted: rgba(255, 255, 255, 0.7);
+  --color-tx: #f4f2ff;
+  --color-tx2: #d5d1f2;
+  --color-mut: #b4afe0;
+  --color-dim: #8e88c8;
+
+  --color-ok: #5ee0a0;
+  --color-warn: #ffc857;
+  --color-ora: #ff9f43;
+  --color-bad: #ff6b5e;
+
+  --font-sans: "Saira", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Michroma", "Saira", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 
 * {
@@ -39,46 +45,172 @@ body,
 
 html {
   /* Couleur de fond du canevas : évite le blanc au rebond du défilement mobile */
-  background-color: var(--color-night);
+  background-color: var(--color-ground);
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
-  color: #fff;
-  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  background-attachment: fixed;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-tx);
+  background: var(--color-ground);
   /* Filet de sécurité : aucun élément ne doit faire défiler la page à l'horizontale */
   overflow-x: clip;
 }
 
-/* Bouton SSO Lab211 (monté par le SDK) : cible tactile confortable */
-.lab211-slot .lab211-auth-btn {
-  min-height: 2.5rem;
-  padding: 0.5rem 0.875rem;
-  border-radius: 0.5rem;
+button {
   font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
+  color: inherit;
 }
 
 /* Surbrillance accessible au clavier */
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-tx);
   outline-offset: 2px;
 }
 
-@keyframes matchFoundIn {
+::selection {
+  background: var(--color-rose);
+  color: var(--color-ground);
+}
+
+/* ---------- Mise en page « plateau + colonne » ---------- */
+
+/*
+ * Téléphone et tablette : une seule colonne centrée (titre, plateau, réglages).
+ * Ordinateur : plateau à gauche, titre et réglages à droite.
+ */
+.tool-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "head"
+    "main"
+    "side";
+  gap: 20px;
+  max-width: 600px;
+  margin-inline: auto;
+}
+
+.tool-layout > .tool-head {
+  grid-area: head;
+  min-width: 0;
+}
+
+.tool-layout > .tool-main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.tool-layout > .tool-side {
+  grid-area: side;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .tool-layout {
+    grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "main head"
+      "main side";
+    column-gap: 56px;
+    row-gap: 0;
+    max-width: none;
+    margin-inline: 0;
+    align-items: start;
+  }
+}
+
+/* ---------- Plateau ---------- */
+
+.board {
+  --board-gap: 6px;
+  --board-pad: 14px;
+  display: grid;
+  gap: var(--board-gap);
+  padding: var(--board-pad);
+  background: var(--color-tray);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+
+/* Téléphone : marges resserrées pour garder des cases d'au moins 44 px au doigt */
+@media (max-width: 479px) {
+  .board {
+    --board-gap: 3px;
+    --board-pad: 6px;
+    border-radius: 12px;
+  }
+}
+
+.board-cell {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px var(--color-line2);
+}
+
+button.board-cell:not(:disabled) {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  button.board-cell:not(:disabled):hover {
+    background: var(--color-hover);
+  }
+}
+
+/* Petits plateaux (schémas, vignettes) */
+.board.board-mini {
+  --board-gap: 2px;
+  --board-pad: 5px;
+  border-radius: 8px;
+}
+
+.board-mini .board-cell {
+  border-radius: 3px;
+}
+
+@keyframes cubeIn {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.cube-in {
+  animation: cubeIn 0.16s ease-out;
+}
+
+/* ---------- Fenêtres et barres animées ---------- */
+
+@keyframes panelIn {
   from {
     opacity: 0;
-    transform: scale(0.92) translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateY(0);
   }
+}
+
+.panel-in {
+  animation: panelIn 0.2s ease-out;
 }
 
 .match-found-progress > div {
@@ -93,11 +225,6 @@ body {
   to {
     transform: scaleX(1);
   }
-}
-
-.game-over-progress > div {
-  animation: matchFoundBar 10s linear forwards;
-  transform-origin: left center;
 }
 
 @keyframes progressIndeterminate {

@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   readonly VITE_API_PROXY_TARGET?: string;
   readonly VITE_LAB211_AUTH_API_BASE?: string;
+  /** Développement local uniquement : simule un compte connecté ("user" ou "admin"). */
+  readonly VITE_MOCK_ACCOUNT?: string;
 }
 
 interface ImportMeta {
@@ -13,10 +15,9 @@ interface ImportMeta {
 /** SDK SSO Lab211 chargé via <script src="https://auth.lab211.fr/sdk/lab211-auth.js"> */
 interface Lab211AuthSdk {
   init(opts: { siteKey: string; baseUrl?: string }): Promise<unknown>;
-  mountButton(
-    el: HTMLElement,
-    opts?: { className?: string; loginLabel?: string; logoutLabel?: string }
-  ): void;
+  /** Ouvre la fenêtre de connexion ; résout avec la session, ou null si elle est fermée. */
+  openLogin?(opts?: { onClose?: () => void }): Promise<unknown>;
+  logout?(): Promise<void>;
   getSession?(opts?: { force?: boolean }): Promise<{
     authenticated?: boolean;
     user?: Lab211User | null;

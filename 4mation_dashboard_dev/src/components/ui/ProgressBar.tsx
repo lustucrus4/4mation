@@ -15,9 +15,9 @@ export default function ProgressBar({
 
   return (
     <div className="space-y-2">
-      {label ? <p className="text-sm text-white/60">{label}</p> : null}
+      {label ? <p className="text-[15px] text-tx2">{label}</p> : null}
       <div
-        className="h-2.5 overflow-hidden rounded-full bg-white/10"
+        className="h-2.5 overflow-hidden rounded-[5px] bg-panel shadow-[inset_0_0_0_1px_var(--color-line2)]"
         role="progressbar"
         aria-valuenow={indeterminate ? undefined : Math.round(pct)}
         aria-valuemin={0}
@@ -25,7 +25,7 @@ export default function ProgressBar({
         aria-label={label ?? "Progression"}
       >
         <div
-          className={`h-full rounded-full bg-accent ${
+          className={`h-full bg-tx ${
             indeterminate ? "animate-progress-indeterminate w-1/3" : "transition-all duration-300 ease-out"
           }`}
           style={indeterminate ? undefined : { width: `${pct}%` }}

@@ -40,11 +40,11 @@ export function formatBarWinRate(
 export function positionStatusHint(status?: PositionStatus): string | null {
   switch (status) {
     case "proven_losing":
-      return "Position perdante prouvée — tous les coups mènent à la défaite si le coach joue parfaitement.";
+      return "Position perdante, c'est prouvé : tous les coups mènent à la défaite si le coach joue parfaitement.";
     case "proven_winning":
-      return "Position gagnante prouvée — victoire forcée avec le bon jeu.";
+      return "Position gagnante, c'est prouvé : la victoire est forcée si vous jouez juste.";
     case "proven_draw":
-      return "Nul prouvé avec le jeu parfait des deux côtés.";
+      return "Match nul prouvé si les deux camps jouent parfaitement.";
     default:
       return null;
   }

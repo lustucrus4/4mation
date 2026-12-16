@@ -1,4 +1,5 @@
 import Button from "../ui/Button";
+import { Cross } from "../ui/icons";
 
 export interface GameOverIntro {
   result: "win" | "loss" | "draw";
@@ -22,135 +23,70 @@ interface GameOverOverlayProps {
   secondaryAction?: GameOverPrimaryAction;
 }
 
-const RESULT_META = {
-  win: {
-    label: "Victoire",
-    title: "Victoire !",
-    border: "border-gold/50",
-    glow: "shadow-[0_0_48px_rgba(255,215,0,0.25)]",
-    badge: "bg-gold/15 text-gold",
-    bar: "bg-gold",
-    flare: "bg-gold/20",
-  },
-  loss: {
-    label: "Défaite",
-    title: "Défaite",
-    border: "border-p1/45",
-    glow: "shadow-[0_0_48px_rgba(255,71,87,0.22)]",
-    badge: "bg-p1/15 text-p1",
-    bar: "bg-p1",
-    flare: "bg-p1/15",
-  },
-  draw: {
-    label: "Match nul",
-    title: "Match nul",
-    border: "border-white/25",
-    glow: "shadow-[0_0_48px_rgba(255,255,255,0.12)]",
-    badge: "bg-white/10 text-white/80",
-    bar: "bg-white/60",
-    flare: "bg-white/10",
-  },
-} as const;
+const TITLES = { win: "Victoire", loss: "Défaite", draw: "Match nul" } as const;
 
-export default function GameOverOverlay({ intro, onDismiss, primaryAction, secondaryAction }: GameOverOverlayProps) {
-  const meta = RESULT_META[intro.result];
+/**
+ * Fin de partie : panneau posé sous le plateau (il ne le recouvre pas, l'alignement
+ * gagnant reste visible).
+ */
+export default function GameOverOverlay({
+  intro,
+  onDismiss,
+  primaryAction,
+  secondaryAction,
+}: GameOverOverlayProps) {
+  const title = TITLES[intro.result];
   const delta = intro.eloDelta;
   const hasElo = !intro.isGuest && delta != null && intro.eloAfter != null;
-  const deltaSign = delta != null && delta > 0 ? "+" : "";
 
   return (
     <div
-      className="absolute inset-0 z-20 flex items-center justify-center p-4"
+      className="panel-in relative mt-3.5 rounded-[10px] border border-tx px-[22px] py-[18px]"
       role="status"
       aria-live="polite"
-      aria-label={`${meta.title} contre ${intro.opponentName}`}
+      aria-label={`${title} contre ${intro.opponentName}`}
     >
-      <div className="absolute inset-0 rounded-2xl bg-night/80 backdrop-blur-sm" />
-
-      <div
-        className={`game-overlay-popup relative w-full max-w-md animate-[matchFoundIn_0.45s_ease-out] overflow-hidden rounded-2xl border bg-gradient-to-b from-midnight to-deep px-6 py-8 text-center ${meta.border} ${meta.glow}`}
-      >
-        {onDismiss ? (
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-lg text-white/60 transition hover:bg-white/10 hover:text-white"
-            aria-label="Fermer"
-          >
-            <span className="text-xl leading-none" aria-hidden="true">
-              ×
-            </span>
-          </button>
-        ) : null}
-        <div
-          className={`pointer-events-none absolute -top-16 left-1/2 h-32 w-32 -translate-x-1/2 rounded-full blur-3xl ${meta.flare}`}
-        />
-
-        <p className={`text-xs font-bold uppercase tracking-[0.2em] ${meta.badge} inline-block rounded-full px-3 py-1`}>
-          {meta.label}
-        </p>
-
-        <h2 className="mt-4 text-3xl font-black text-white sm:text-4xl">{meta.title}</h2>
-
-        {intro.subtitle ? (
-          <p className="mt-2 text-sm text-white/60">{intro.subtitle}</p>
-        ) : null}
-
-        <p className="mt-4 text-sm text-white/60">
-          vs <span className="font-semibold text-white/75">{intro.opponentName}</span>
-        </p>
-
-        {hasElo ? (
-          <div className="mt-6 rounded-xl border border-white/10 bg-black/20 px-4 py-5">
-            <p
-              className={`text-4xl font-black tabular-nums ${delta! >= 0 ? "text-gold" : "text-p1"}`}
-            >
-              {deltaSign}
-              {delta}
-            </p>
-            <p className="mt-1 text-xs font-bold uppercase tracking-wider text-white/60">Elo</p>
-            <p className="mt-3 text-lg font-semibold text-accent tabular-nums">
-              {intro.eloAfter} Elo
-            </p>
-          </div>
-        ) : intro.isGuest ? (
-          <p className="mt-6 text-sm text-white/60">
-            Mode invité : connectez-vous pour enregistrer vos parties et votre Elo.
+      {onDismiss ? (
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="absolute right-1 top-1 grid h-11 w-11 cursor-pointer place-items-center rounded-md text-mut hover:text-tx"
+          aria-label="Fermer"
+        >
+          <Cross size={14} />
+        </button>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3.5">
+        <div className="min-w-0 flex-[1_1_200px] pr-8">
+          <p className="font-display text-2xl uppercase leading-tight tracking-[1px]">{title}</p>
+          <p className="mt-1 text-[15px] text-mut">
+            {intro.subtitle ? `${intro.subtitle} ` : ""}
+            <span className="whitespace-nowrap">Contre {intro.opponentName}.</span>
           </p>
-        ) : null}
-
+          {hasElo ? (
+            <p className="mt-2 font-mono text-[15px]">
+              <span className={delta! >= 0 ? "text-ok" : "text-bad"}>
+                {delta! > 0 ? "+" : delta! < 0 ? "−" : ""}
+                {Math.abs(delta!)} Elo
+              </span>
+              <span className="text-dim"> · {intro.eloAfter} Elo</span>
+            </p>
+          ) : intro.isGuest ? (
+            <p className="mt-2 text-sm text-dim">
+              Mode invité : connectez-vous pour enregistrer vos parties et votre Elo.
+            </p>
+          ) : null}
+        </div>
         {primaryAction || secondaryAction ? (
-          <div className="mt-6 flex flex-col gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {primaryAction ? (
-              <Button
-                type="button"
-                className="w-full"
-                onClick={() => {
-                  primaryAction.onClick();
-                }}
-              >
-                {primaryAction.label}
-              </Button>
+              <Button onClick={primaryAction.onClick}>{primaryAction.label}</Button>
             ) : null}
             {secondaryAction ? (
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full"
-                onClick={() => {
-                  secondaryAction.onClick();
-                }}
-              >
+              <Button variant="secondary" onClick={secondaryAction.onClick}>
                 {secondaryAction.label}
               </Button>
             ) : null}
-          </div>
-        ) : null}
-
-        {/* Barre de fermeture automatique : absente quand la partie est enregistrée (fenêtre gardée ouverte) */}
-        {!intro.savedGameId ? (
-          <div className="game-over-progress mt-6 h-1 overflow-hidden rounded-full bg-white/10">
-            <div className={`h-full rounded-full ${meta.bar}`} />
           </div>
         ) : null}
       </div>

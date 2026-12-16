@@ -3,7 +3,7 @@ import { ApiError } from "./api";
 /** Messages d'erreur API lisibles côté UI. */
 export function parseApiErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof ApiError) {
-    if (err.status === 401) return "Session expirée — reconnectez-vous via le bouton Connexion.";
+    if (err.status === 401) return "Session expirée : reconnectez-vous avec le bouton Connexion.";
     if (err.status === 503 && err.body.includes("Base de données indisponible")) {
       return "Historique temporairement indisponible. Réessayez dans quelques secondes.";
     }
@@ -15,7 +15,7 @@ export function parseApiErrorMessage(err: unknown, fallback: string): string {
   try {
     const parsed = JSON.parse(raw) as { error?: string };
     if (parsed.error === "Connexion requise") {
-      return "Session expirée — reconnectez-vous via le bouton Connexion.";
+      return "Session expirée : reconnectez-vous avec le bouton Connexion.";
     }
     if (parsed.error === "Base de données indisponible") {
       return "Historique temporairement indisponible. Réessayez dans quelques secondes.";
@@ -26,7 +26,7 @@ export function parseApiErrorMessage(err: unknown, fallback: string): string {
   }
 
   if (raw.includes("Connexion requise") || raw.includes("401")) {
-    return "Session expirée — reconnectez-vous via le bouton Connexion.";
+    return "Session expirée : reconnectez-vous avec le bouton Connexion.";
   }
   if (raw.includes("Base de données indisponible") || raw.includes("503")) {
     return "Historique temporairement indisponible. Réessayez dans quelques secondes.";

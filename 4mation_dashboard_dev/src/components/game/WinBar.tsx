@@ -1,8 +1,6 @@
 import type { WdlP1 } from "../../lib/gameApi";
-import {
-  formatBarWinRate,
-  type PositionStatus,
-} from "../../lib/winRateDisplay";
+import { formatBarWinRate, type PositionStatus } from "../../lib/winRateDisplay";
+import { H2 } from "../ui/kit";
 
 interface WinBarProps {
   /** Probabilité de victoire du joueur 1 (0..1). */
@@ -11,7 +9,7 @@ interface WinBarProps {
   source?: string;
   exact?: boolean;
   positionStatus?: PositionStatus;
-  /** Chances X / nul / O : affiche la barre en 3 parties (sinon barre simple gain/perte). */
+  /** Chances rose / nul / bleu : barre en 3 parties (sinon barre simple gain/perte). */
   wdlP1?: WdlP1 | null;
   leftLabel?: string;
   rightLabel?: string;
@@ -21,76 +19,10 @@ function pct(x: number): number {
   return Math.round(Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0)) * 100);
 }
 
-/** Barre en 3 parties : rouge = joueur 1 gagne, gris = nul, bleu = joueur 2 gagne. */
-function WdlBar({
-  wdl,
-  label,
-  source,
-  exact,
-  leftLabel,
-  rightLabel,
-}: {
-  wdl: WdlP1;
-  label?: string;
-  source?: string;
-  exact: boolean;
-  leftLabel: string;
-  rightLabel: string;
-}) {
-  const total = wdl.p1 + wdl.draw + wdl.p2 || 1;
-  const p1 = pct(wdl.p1 / total);
-  const p2 = pct(wdl.p2 / total);
-  const draw = Math.max(0, 100 - p1 - p2);
-  const seg = (w: number) => ({ width: `${w}%` });
-  const text = (w: number, s: string) => (w >= 9 ? s : "");
-  return (
-    <section className="mx-auto mt-4 w-full max-w-[560px]" aria-label="Chances de victoire, nul et défaite">
-      <div className="mb-1.5 flex items-baseline justify-between text-sm">
-        <span className="font-bold">{label ?? "Chances"}</span>
-        <span className="text-xs text-white/60">{source ?? ""}</span>
-      </div>
-      <div
-        className="relative flex h-6 overflow-hidden rounded-full border text-xs font-bold"
-        style={{
-          borderColor: exact ? "var(--color-exact)" : "rgba(255,255,255,0.2)",
-          boxShadow: exact ? "0 0 14px rgba(123, 237, 159, 0.55)" : "none",
-        }}
-      >
-        <div
-          className="flex h-full items-center justify-start pl-2.5 transition-[width] duration-500 ease-out"
-          style={{ ...seg(p1), background: "linear-gradient(135deg, #ff4757, #c44569)" }}
-          title={`${leftLabel} gagne : ${p1} %`}
-        >
-          {text(p1, `${p1}%`)}
-        </div>
-        <div
-          className="flex h-full items-center justify-center text-white/85 transition-[width] duration-500 ease-out"
-          style={{ ...seg(draw), background: "linear-gradient(135deg, #747d8c, #57606f)" }}
-          title={`Nul : ${draw} %`}
-        >
-          {text(draw, `${draw}%`)}
-        </div>
-        <div
-          className="flex h-full items-center justify-end pr-2.5 transition-[width] duration-500 ease-out"
-          style={{ ...seg(p2), background: "linear-gradient(135deg, #3742fa, #2f3542)" }}
-          title={`${rightLabel} gagne : ${p2} %`}
-        >
-          {text(p2, `${p2}%`)}
-        </div>
-      </div>
-      <div className="mt-1 flex justify-between text-[0.72rem] text-white/60">
-        <span className="text-p1">
-          {leftLabel} {p1} %
-        </span>
-        <span>Nul {draw} %</span>
-        <span className="text-p2">
-          {rightLabel} {p2} %
-        </span>
-      </div>
-    </section>
-  );
-}
-
+/**
+ * Barre des chances : rose = joueur 1, gris violet = nul, bleu = joueur 2.
+ * Un contour vert signale un résultat prouvé.
+ */
 export default function WinBar({
   winRateP1,
   label,
@@ -101,62 +33,66 @@ export default function WinBar({
   leftLabel = "Vous",
   rightLabel = "Coach",
 }: WinBarProps) {
+  let p1: number;
+  let p2: number;
+  let draw: number | null = null;
+  let leftText: string;
+  let rightText: string;
+
   if (wdlP1) {
-    return (
-      <WdlBar
-        wdl={wdlP1}
-        label={label ?? "Chances"}
-        source={source}
-        exact={exact}
-        leftLabel={leftLabel}
-        rightLabel={rightLabel}
-      />
-    );
+    const total = wdlP1.p1 + wdlP1.draw + wdlP1.p2 || 1;
+    p1 = pct(wdlP1.p1 / total);
+    p2 = pct(wdlP1.p2 / total);
+    draw = Math.max(0, 100 - p1 - p2);
+    leftText = `${p1} %`;
+    rightText = `${p2} %`;
+  } else {
+    const r = Math.max(0, Math.min(1, Number.isFinite(winRateP1) ? winRateP1 : 0.5));
+    p1 =
+      positionStatus === "proven_losing"
+        ? 0
+        : positionStatus === "proven_winning"
+          ? 100
+          : Math.round(r * 100);
+    p2 = 100 - p1;
+    leftText = formatBarWinRate(r, exact, positionStatus).replace("%", " %");
+    rightText =
+      positionStatus === "proven_losing"
+        ? "100 %"
+        : positionStatus === "proven_winning"
+          ? "0 %"
+          : `${p2} %`;
   }
-  const p1 = Math.max(0, Math.min(1, Number.isFinite(winRateP1) ? winRateP1 : 0.5));
-  const displayPct = formatBarWinRate(p1, exact, positionStatus);
-  const barPct =
-    positionStatus === "proven_losing"
-      ? 0
-      : positionStatus === "proven_winning"
-        ? 100
-        : Math.round(p1 * 100);
+
+  const title = [label ?? (wdlP1 ? "Chances" : "Probabilité de victoire"), source]
+    .filter(Boolean)
+    .join(" · ");
+  const aria =
+    draw != null
+      ? `Chances : ${leftLabel} ${p1} pour cent, nul ${draw}, ${rightLabel} ${p2}`
+      : `Chances : ${leftLabel} ${p1} pour cent, ${rightLabel} ${p2}`;
+  const seg = "rounded-[3px] transition-[flex-grow] duration-500";
 
   return (
-    <section className="mx-auto mt-4 w-full max-w-[560px]" aria-label="Probabilité de victoire">
-      <div className="mb-1.5 flex items-baseline justify-between text-sm">
-        <span className="font-bold">{label ?? "Probabilité de victoire"}</span>
-        <span className="text-xs text-white/60">{source ?? ""}</span>
+    <section className="mt-[18px] flex flex-col gap-2">
+      <H2>{title}</H2>
+      <div className="flex justify-between gap-2 font-mono text-[13px] text-mut">
+        <span>
+          {leftLabel} {leftText}
+        </span>
+        {draw != null && <span>nul {draw} %</span>}
+        <span>
+          {rightLabel} {rightText}
+        </span>
       </div>
       <div
-        className="relative h-6 overflow-hidden rounded-full border"
-        style={{
-          background: "linear-gradient(135deg, #3742fa, #2f3542)",
-          borderColor: exact ? "var(--color-exact)" : "rgba(255,255,255,0.2)",
-          boxShadow: exact ? "0 0 14px rgba(123, 237, 159, 0.55)" : "none",
-        }}
+        role="img"
+        aria-label={aria}
+        className={`flex gap-[3px] ${exact ? "h-3.5 rounded p-0.5 shadow-[0_0_0_2px_var(--color-ok)]" : "h-2.5"}`}
       >
-        <div
-          className="h-full transition-[width] duration-500 ease-out"
-          style={{
-            width: `${barPct}%`,
-            background: "linear-gradient(135deg, #ff4757, #c44569)",
-          }}
-        />
-        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold drop-shadow-[0_0_4px_rgba(0,0,0,0.85)]">
-          {displayPct}
-        </span>
-        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold drop-shadow-[0_0_4px_rgba(0,0,0,0.85)]">
-          {positionStatus === "proven_losing"
-            ? "100%"
-            : positionStatus === "proven_winning"
-              ? "0%"
-              : `${100 - barPct}%`}
-        </span>
-      </div>
-      <div className="mt-1 flex justify-between text-[0.72rem] text-white/60">
-        <span className="text-p1">{leftLabel}</span>
-        <span className="text-p2">{rightLabel}</span>
+        <span className={`${seg} bg-rose`} style={{ flex: `${p1} 1 0` }} />
+        {draw != null && <span className={`${seg} bg-neut`} style={{ flex: `${draw} 1 0` }} />}
+        <span className={`${seg} bg-bleu`} style={{ flex: `${p2} 1 0` }} />
       </div>
     </section>
   );

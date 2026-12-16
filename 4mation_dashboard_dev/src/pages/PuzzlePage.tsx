@@ -1,12 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import Board, { emptyBoard } from "../components/game/Board";
 import GameOverOverlay from "../components/game/GameOverOverlay";
 import RuleDiagram from "../components/learn/RuleDiagram";
 import { puzzleUniqueWinDiagram } from "../components/learn/diagrams";
-import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
-import Select from "../components/ui/Select";
+import { Check } from "../components/ui/icons";
+import {
+  BackLink,
+  ErrorNote,
+  H2,
+  Kicker,
+  PageTitle,
+  Pill,
+  PlayerStrip,
+  Section,
+  StatusLine,
+  ToolLayout,
+  sideName,
+} from "../components/ui/kit";
+import { gameWords } from "../lib/winLine";
 import { useGameOverOverlay } from "../hooks/useGameOverOverlay";
 import {
   checkPackPuzzle,
@@ -27,6 +39,17 @@ function boardFromHistory(history: PuzzleMove[]) {
   return board;
 }
 
+const DONE_KEY = "4mation.puzzlesSolved";
+
+function loadDone(): Set<string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DONE_KEY) ?? "[]");
+    return new Set(Array.isArray(raw) ? raw.filter((x) => typeof x === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
 function humanStepCount(history: PuzzleMove[], setupLen: number) {
   return history.slice(setupLen).filter((m) => m.player === 1).length;
 }
@@ -45,6 +68,7 @@ export default function PuzzlePage() {
     null
   );
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(loadDone);
   const {
     intro: gameOverOverlay,
     show: showGameOverOverlay,
@@ -155,15 +179,20 @@ export default function PuzzlePage() {
 
       if (res.solved) {
         setSolved(true);
-        setFeedback("Bravo ! Victoire forcée en jouant tous vos coups parfaitement.");
+        setFeedback(null);
+        setDone((prev) => {
+          const next = new Set(prev).add(puzzle.id);
+          localStorage.setItem(DONE_KEY, JSON.stringify([...next]));
+          return next;
+        });
         return;
       }
 
       const step = res.step ?? currentStep + 1;
       if (res.opponent_move) {
-        setFeedback(`Coup ${step}/${totalSteps} — l'adversaire a répondu. À vous.`);
+        setFeedback(`Coup ${step} sur ${totalSteps} trouvé. L'adversaire a répondu, à vous.`);
       } else {
-        setFeedback(`Coup ${step}/${totalSteps} — continuez.`);
+        setFeedback(`Coup ${step} sur ${totalSteps} trouvé. Continuez.`);
       }
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Erreur");
@@ -184,7 +213,7 @@ export default function PuzzlePage() {
       wasOutcomeRef.current = "solved";
       showGameOverOverlay({
         result: "win",
-        subtitle: feedback ?? "Bravo ! Séquence parfaite.",
+        subtitle: "Suite gagnante trouvée.",
         opponentName: puzzle?.title ?? "Puzzle",
       });
       return;
@@ -193,7 +222,7 @@ export default function PuzzlePage() {
       wasOutcomeRef.current = "idle";
       dismissGameOverOverlay();
     }
-  }, [dismissGameOverOverlay, feedback, puzzle?.title, showGameOverOverlay, solved]);
+  }, [dismissGameOverOverlay, puzzle?.title, showGameOverOverlay, solved]);
 
   const board = boardFromHistory(sessionHistory);
   const lastMove =
@@ -204,183 +233,165 @@ export default function PuzzlePage() {
         }
       : null;
 
-  const sideToMove = puzzle?.player_to_move === 2 ? "bleu" : "rouge";
+  const me = puzzle?.player_to_move === 2 ? 2 : 1;
+  const hasNext = filtered.length > 1 && !!puzzle;
 
-  const difficultyButtons = (
-    <div className="flex flex-wrap gap-2">
-      {(["easy", "medium", "hard"] as const).map((d) => (
-        <button
-          key={d}
-          type="button"
-          onClick={() => setDifficulty(d)}
-          aria-pressed={difficulty === d}
-          className={`min-h-10 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-            difficulty === d
-              ? "bg-accent text-black"
-              : "bg-white/10 text-white/70 hover:bg-white/20"
-          }`}
-        >
-          {DIFFICULTY_LABELS[d]}
-        </button>
-      ))}
-    </div>
+  const head = (
+    <>
+      <BackLink to="/learn">Apprendre</BackLink>
+      <Kicker className="mt-2">Apprendre</Kicker>
+      <PageTitle>Puzzles</PageTitle>
+    </>
   );
 
-  const actionButtons = (
-    <div className="flex flex-wrap gap-2">
-      <Button onClick={resetPuzzle} disabled={busy || !puzzle}>
-        Recommencer
-      </Button>
-      {filtered.length > 1 && puzzle && (
-        <Button variant="secondary" disabled={busy} onClick={goToNextPuzzle}>
-          Puzzle suivant
-        </Button>
-      )}
-    </div>
-  );
-
-  return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_280px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-      {/* Mobile : titre, niveau et choix du puzzle au-dessus du plateau */}
-      <header className="space-y-2 md:hidden">
-        <Link to="/learn" className="inline-block py-2 text-sm text-white/60 hover:text-accent">
-          ← Apprendre
-        </Link>
-        <h1 className="text-2xl font-black text-accent">Puzzles</h1>
-        {difficultyButtons}
-        {filtered.length ? (
-          <Select
-            id="puzzle-mobile"
-            value={puzzle?.id ?? ""}
-            disabled={busy}
-            onChange={(id) => void loadPuzzle(id)}
-            aria-label="Choisir un puzzle"
-            options={filtered.map((p) => ({ value: p.id, label: p.title }))}
-          />
-        ) : null}
-      </header>
-
-      <div className="relative">
+  const main = (
+    <>
+      <PlayerStrip
+        left={{ label: puzzle ? puzzle.title : "Puzzle", player: me === 1 ? 2 : 1 }}
+        right={{ label: `Vous jouez ${sideName(me)}`, player: me }}
+      />
+      <div className="mt-2.5">
         <Board
           board={board}
           playable={solved || busy ? [] : playable}
-          dimInvalid={!busy && !solved && sessionHistory.length > 0}
-          muteEmpty={busy || solved}
+          playColor={me}
           lastMove={lastMove}
           invalidMove={wrongMove ? { row: wrongMove.row, col: wrongMove.col } : null}
           thinking={busy}
           onCellClick={({ row, col }) => void onCellClick(row, col)}
         />
-
-        {gameOverOverlay ? (
-          <GameOverOverlay
-            intro={gameOverOverlay}
-            onDismiss={dismissGameOverOverlay}
-            primaryAction={{
-              label:
-                solved && filtered.length > 1 ? "Puzzle suivant" : "Recommencer",
-              onClick: () => {
-                dismissGameOverOverlay();
-                if (solved && filtered.length > 1) goToNextPuzzle();
-                else resetPuzzle();
-              },
-            }}
-          />
-        ) : null}
-
-        <p className="mt-4 text-center text-lg font-semibold text-accent" aria-live="polite">
-          {gameOverOverlay
-            ? null
-            : puzzle
-              ? solved
-                ? feedback
-                : `Vous jouez ${sideToMove} : trouvez le coup gagnant (${currentStep + 1}/${totalSteps})`
-              : "Chargement…"}
-        </p>
-        {wrongMove && !solved && (
-          <p className="mt-2 text-center text-sm font-semibold text-p1">
-            {wrongMove.message} Rien n&apos;a été joué
-            {mistakes > 1
-              ? ` — ${mistakes} essais manqués, cherchez un autre coup.`
-              : " — cherchez un autre coup."}
-          </p>
-        )}
-        {error && <p className="mt-2 text-center text-sm text-p1">{error}</p>}
-        <div className="mt-4 flex justify-center md:hidden">{actionButtons}</div>
       </div>
 
-      <aside className="space-y-4">
-        <div className="hidden space-y-4 md:block">
-          <Link to="/learn" className="inline-block py-2 text-sm text-white/60 hover:text-accent">
-            ← Apprendre
-          </Link>
-          <h1 className="text-2xl font-black text-accent">Puzzles</h1>
-          <p className="text-sm text-white/70">
-            Trouvez la suite de coups qui force la victoire. L&apos;adversaire répond automatiquement
-            entre chaque coup.
-          </p>
+      {gameOverOverlay ? (
+        <GameOverOverlay
+          intro={{ ...gameOverOverlay, subtitle: "Suite gagnante trouvée." }}
+          primaryAction={{
+            label: hasNext ? "Puzzle suivant" : "Recommencer",
+            onClick: () => {
+              dismissGameOverOverlay();
+              if (hasNext) goToNextPuzzle();
+              else resetPuzzle();
+            },
+          }}
+          secondaryAction={hasNext ? { label: "Recommencer", onClick: resetPuzzle } : undefined}
+        />
+      ) : wrongMove && !solved ? (
+        <StatusLine
+          tone="bad"
+          sub={
+            mistakes > 1
+              ? `Rien n’a été joué. ${mistakes} essais manqués : cherchez un autre coup.`
+              : "Rien n’a été joué : cherchez un autre coup."
+          }
+        >
+          {wrongMove.message}
+        </StatusLine>
+      ) : (
+        <StatusLine sub={feedback ?? undefined}>
+          {puzzle
+            ? `Trouvez le coup gagnant (${Math.min(currentStep + 1, totalSteps)} sur ${totalSteps})`
+            : error
+              ? "Puzzle indisponible"
+              : "Chargement…"}
+        </StatusLine>
+      )}
+      {error && <ErrorNote>{error}</ErrorNote>}
+
+      <div className="mt-[18px] flex flex-wrap gap-2.5">
+        <Button variant="secondary" onClick={resetPuzzle} disabled={busy || !puzzle}>
+          Recommencer
+        </Button>
+        {hasNext && (
+          <Button variant="secondary" disabled={busy} onClick={goToNextPuzzle}>
+            Puzzle suivant
+          </Button>
+        )}
+      </div>
+    </>
+  );
+
+  const side = (
+    <>
+      <p className="text-[17px] leading-normal text-tx2 lg:mt-3">
+        Trouvez la suite de coups qui force la victoire. L’adversaire répond tout seul entre
+        chacun de vos coups.
+      </p>
+
+      <Section className="!mt-5">
+        <H2>Difficulté</H2>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Difficulté">
+          {(["easy", "medium", "hard"] as const).map((d) => (
+            <Pill key={d} active={difficulty === d} onClick={() => setDifficulty(d)}>
+              {DIFFICULTY_LABELS[d]}
+            </Pill>
+          ))}
         </div>
+      </Section>
 
-        <Card>
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-white/60">
-            Le but
-          </h2>
-          <div className="flex justify-center">
-            <RuleDiagram {...puzzleUniqueWinDiagram} compact />
-          </div>
-        </Card>
-
-        <Card className="hidden md:block">
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-white/60">
-            Difficulté
-          </h2>
-          {difficultyButtons}
-        </Card>
-
-        <Card className="hidden md:block">
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-white/60">
-            Sélection
-          </h2>
-          {filtered.length ? (
-            <ul className="max-h-48 space-y-1 overflow-y-auto text-sm">
-              {filtered.map((p) => (
+      <Section className="!mt-5">
+        <H2>Sélection</H2>
+        {filtered.length ? (
+          <ul className="mt-2.5 flex max-h-[236px] flex-col gap-0.5 overflow-y-auto">
+            {filtered.map((p) => {
+              const on = puzzle?.id === p.id;
+              return (
                 <li key={p.id}>
                   <button
                     type="button"
                     disabled={busy}
+                    aria-current={on ? "true" : undefined}
                     onClick={() => void loadPuzzle(p.id)}
-                    className={`min-h-10 w-full rounded px-2 py-2 text-left transition ${
-                      puzzle?.id === p.id
-                        ? "bg-accent/20 text-accent"
-                        : "text-white/70 hover:bg-white/10"
+                    className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 text-left text-base disabled:cursor-not-allowed ${
+                      on
+                        ? "bg-panel font-semibold shadow-[inset_2px_0_0_var(--color-rose)]"
+                        : "text-tx2 hover:bg-hover"
                     }`}
                   >
-                    {p.title}
+                    <span className="min-w-0 truncate">{p.title}</span>
+                    {done.has(p.id) && (
+                      <span className="flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-ok">
+                        <Check size={13} />
+                        Résolu
+                      </span>
+                    )}
                   </button>
                 </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-white/60">Aucun puzzle disponible.</p>
-          )}
-        </Card>
-
-        {puzzle && (
-          <Card>
-            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-white/60">
-              Indice
-            </h2>
-            <ul className="space-y-1 text-sm text-white/70">
-              <li>Thème : {puzzle.theme}</li>
-              <li>Coups à trouver : {puzzle.min_moves ?? puzzle.human_moves}</li>
-              <li>Progression : {Math.min(currentStep, totalSteps)}/{totalSteps}</li>
-              <li>Essais manqués : {mistakes}</li>
-            </ul>
-          </Card>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-2.5 text-[15px] text-mut">
+            {catalog.length || error ? "Aucun puzzle à ce niveau." : "Chargement…"}
+          </p>
         )}
+      </Section>
 
-        <div className="hidden md:block">{actionButtons}</div>
-      </aside>
-    </div>
+      {puzzle && (
+        <Section className="!mt-5">
+          <H2>Indice</H2>
+          <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[15px]">
+            <dt className="text-mut">Thème</dt>
+            <dd>{gameWords(puzzle.theme)}</dd>
+            <dt className="text-mut">Coups à trouver</dt>
+            <dd className="font-mono">{totalSteps}</dd>
+            <dt className="text-mut">Progression</dt>
+            <dd className="font-mono">
+              {Math.min(currentStep, totalSteps)} / {totalSteps}
+            </dd>
+            <dt className="text-mut">Essais manqués</dt>
+            <dd className="font-mono">{mistakes}</dd>
+          </dl>
+        </Section>
+      )}
+
+      <Section className="!mt-5">
+        <H2>Le but</H2>
+        <div className="mt-3">
+          <RuleDiagram {...puzzleUniqueWinDiagram} compact />
+        </div>
+      </Section>
+    </>
   );
+
+  return <ToolLayout head={head} main={main} side={side} />;
 }

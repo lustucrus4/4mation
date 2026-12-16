@@ -1,180 +1,135 @@
 import type { CSSProperties } from "react";
-import {
-  cellCenterPercent,
-  type CellValue,
-  type HighlightKind,
-} from "./ruleBoard";
+import { type CellValue, type HighlightKind } from "./ruleBoard";
+import { sideColor } from "../ui/kit";
+import { Cross, Star } from "../ui/icons";
+import { gameWords } from "../../lib/winLine";
 
 export * from "./ruleBoard";
 
 export interface RuleDiagramProps {
-  /** Matrice row-major : 0 vide, 1 rouge, 2 bleu. */
+  /** Matrice row-major : 0 vide, 1 rose, 2 bleu. */
   board: CellValue[][];
   /** Surbrillance par case "row,col". */
   highlights?: Record<string, HighlightKind>;
   /**
-   * Texte court affiché au centre d'une case, par case "row,col".
-   *
-   * Sert à montrer un **ordre de coups** (① ② ③) ou un repère de lecture (A, B…).
-   * Un libellé prend la place du ✕ : sur une case étiquetée, la surbrillance
-   * `invalid` se contente de griser la case.
+   * Texte court affiché au centre d'une case, par case "row,col" : ordre de coups
+   * (1 2 3), repère de lecture (A, B) ou nombre. Un libellé prend la place de la croix.
    */
   labels?: Record<string, string>;
-  /** Ligne gagnante à tracer (indices de cases). */
+  /** Conservé pour le catalogue : l'alignement gagnant est cerclé case par case. */
   winLine?: [number, number][];
   caption?: string;
   /** Taille compacte pour plusieurs schémas côte à côte. */
   compact?: boolean;
 }
 
-const highlightStyles: Record<HighlightKind, CSSProperties> = {
-  valid: {
-    outline: "2px dashed var(--color-exact)",
-    outlineOffset: "-1px",
-    boxShadow: "0 0 10px rgba(123, 237, 159, 0.55)",
-  },
-  invalid: {
-    outline: "2px dashed var(--color-p1)",
-    outlineOffset: "-1px",
-    opacity: 0.45,
-  },
-  win: {
-    outline: "2px solid var(--color-gold)",
-    outlineOffset: "-1px",
-    boxShadow: "0 0 12px rgba(255, 215, 0, 0.65)",
-  },
-  focus: {
-    outline: "2px solid var(--color-accent)",
-    outlineOffset: "-1px",
-  },
-  last: {
-    outline: "2px solid var(--color-accent)",
-    outlineOffset: "-1px",
-  },
-  best: {
-    outline: "2px dashed var(--color-gold)",
-    outlineOffset: "-1px",
-    boxShadow: "0 0 10px rgba(255, 215, 0, 0.6)",
-  },
-};
+/** Camp au trait d'après le nombre de cubes (rose pose toujours le premier). */
+function sideToMove(board: CellValue[][]): number {
+  let a = 0;
+  let b = 0;
+  for (const row of board) for (const v of row) v === 1 ? a++ : v === 2 ? b++ : 0;
+  return a <= b ? 1 : 2;
+}
 
+/**
+ * Schéma de plateau, dans le même langage que le plateau de jeu : case jouable encadrée
+ * de la couleur du joueur, dernier cube marqué d'un point sombre, alignement gagnant
+ * cerclé de blanc, meilleur coup en étoile verte, case refusée barrée.
+ */
 export default function RuleDiagram({
   board,
   highlights = {},
   labels = {},
-  winLine,
   caption,
   compact = false,
 }: RuleDiagramProps) {
-  const rows = board.length;
   const cols = board[0]?.length ?? 7;
-
-  const linePoints =
-    winLine && winLine.length >= 2
-      ? winLine.map(([r, c]) => {
-          const p = cellCenterPercent(r, c, rows, cols);
-          return `${p.x},${p.y}`;
-        }).join(" ")
-      : null;
+  const frameColor = sideColor(sideToMove(board));
+  const text = caption ? gameWords(caption) : undefined;
+  const boardStyle = {
+    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+    ...(compact ? {} : { "--board-gap": "4px", "--board-pad": "9px", borderRadius: 12 }),
+  } as CSSProperties;
 
   return (
-    <figure className={compact ? "w-full max-w-[200px]" : "mx-auto w-full max-w-[280px]"}>
+    <figure className={compact ? "w-full max-w-[220px]" : "w-full max-w-[340px]"}>
       <div
-        className={[
-          "relative rounded-xl border border-white/15 bg-white/5",
-          compact ? "p-2" : "p-3",
-        ].join(" ")}
+        className={`board ${compact ? "board-mini" : ""}`}
+        style={boardStyle}
+        role="img"
+        aria-label={text ?? "Schéma de plateau"}
       >
-        <div
-          className="grid gap-1"
-          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
-          role="img"
-          aria-label={caption ?? "Schéma de plateau"}
-        >
-          {board.map((rowArr, r) =>
-            rowArr.map((value, c) => {
-              const key = `${r},${c}`;
-              const hl = highlights[key];
-              const label = labels[key];
-              const style: CSSProperties = {
-                aspectRatio: "1",
-                borderRadius: "18%",
-                background: "var(--cell)",
-                borderWidth: "2px",
-                borderStyle: "solid",
-                borderColor: "var(--cell-border)",
-                position: "relative",
-                ...(hl ? highlightStyles[hl] : {}),
-              };
-
-              if (value === 1) {
-                style.background = "linear-gradient(135deg, #ff4757, #c44569)";
-                style.borderColor = "var(--color-p1)";
-              } else if (value === 2) {
-                style.background = "linear-gradient(135deg, #3742fa, #2f3542)";
-                style.borderColor = "var(--color-p2)";
-              }
-
-              return (
-                <div key={key} style={style} aria-hidden>
-                  {hl === "best" && (
-                    <span
-                      className={[
-                        "absolute right-0.5 top-0 leading-none text-gold",
-                        compact ? "text-[9px]" : "text-xs",
-                      ].join(" ")}
-                      style={{ textShadow: "0 0 4px rgba(0,0,0,0.9)" }}
-                    >
-                      ★
-                    </span>
-                  )}
-                  {label ? (
-                    <span
-                      className={[
-                        "absolute inset-0 grid place-items-center font-bold text-white",
-                        compact ? "text-[11px] leading-none" : "text-sm",
-                      ].join(" ")}
-                      style={{ textShadow: "0 1px 2px rgba(0,0,0,0.85)" }}
-                    >
-                      {label}
-                    </span>
-                  ) : (
-                    hl === "invalid" && (
-                      <span className="absolute inset-0 grid place-items-center text-lg font-bold text-p1">
-                        ✕
-                      </span>
-                    )
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {linePoints && (
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            aria-hidden
-          >
-            <polyline
-              points={linePoints}
-              fill="none"
-              stroke="var(--color-gold)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
+        {board.map((rowArr, r) =>
+          rowArr.map((value, c) => {
+            const key = `${r},${c}`;
+            const hl = highlights[key];
+            const label = labels[key];
+            const frame =
+              hl === "valid"
+                ? frameColor
+                : hl === "invalid"
+                  ? "var(--color-bad)"
+                  : hl === "focus"
+                    ? "var(--color-tx)"
+                    : hl === "best"
+                      ? "var(--color-ok)"
+                      : null;
+            return (
+              <div
+                key={key}
+                className="board-cell"
+                style={compact ? undefined : { borderRadius: 6 }}
+                aria-hidden="true"
+              >
+                {value !== 0 && (
+                  <span
+                    className="absolute inset-[7%] grid place-items-center rounded-[16%]"
+                    style={{ background: sideColor(value) }}
+                  >
+                    {hl === "last" && !label && <span className="h-1/5 w-1/5 rounded-[2px] bg-ground" />}
+                  </span>
+                )}
+                {hl === "win" && (
+                  <span
+                    className="absolute inset-[1%] rounded-[18%]"
+                    style={{ boxShadow: `0 0 0 ${compact ? 1.5 : 2}px #fff` }}
+                  />
+                )}
+                {frame && (
+                  <span
+                    className="absolute inset-0 rounded-[inherit]"
+                    style={{
+                      boxShadow: `inset 0 0 0 ${compact ? 1 : 1.5}px ${frame}`,
+                      opacity: hl === "invalid" ? 0.8 : 1,
+                    }}
+                  />
+                )}
+                {label ? (
+                  <span
+                    className={`absolute inset-0 grid place-items-center font-mono font-medium leading-none ${
+                      compact ? "text-[10px]" : "text-[13px]"
+                    }`}
+                    style={{
+                      color: value !== 0 ? "var(--color-ground)" : hl === "best" ? "var(--color-ok)" : "var(--color-tx)",
+                    }}
+                  >
+                    {label}
+                  </span>
+                ) : hl === "invalid" ? (
+                  <span className="absolute inset-0 grid place-items-center text-bad">
+                    <Cross size={compact ? 9 : 13} />
+                  </span>
+                ) : hl === "best" ? (
+                  <span className="absolute inset-0 grid place-items-center text-ok">
+                    <Star size={compact ? 10 : 15} />
+                  </span>
+                ) : null}
+              </div>
+            );
+          })
         )}
       </div>
-      {caption && (
-        <figcaption className="mt-2 text-center text-xs leading-snug text-white/60">
-          {caption}
-        </figcaption>
-      )}
+      {text && <figcaption className="mt-2 text-sm leading-snug text-mut">{text}</figcaption>}
     </figure>
   );
 }

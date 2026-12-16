@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { gameWords } from "../../lib/winLine";
 
 /**
  * Rendu du corps d'une leçon.
@@ -9,7 +10,7 @@ import { Fragment, type ReactNode } from "react";
  * seul paragraphe et les chiffres seraient illisibles.
  */
 export default function LessonBody({ body }: { body: string }) {
-  return <div className="mt-2 space-y-3 leading-relaxed text-white/80">{renderBlocks(body)}</div>;
+  return <div className="mt-3 space-y-3.5 text-[17px] leading-relaxed text-tx2">{renderBlocks(body)}</div>;
 }
 
 function renderBlocks(body: string): ReactNode[] {
@@ -36,9 +37,9 @@ function renderBlocks(body: string): ReactNode[] {
       blocks.push(
         <pre
           key={`code-${index}`}
-          className="overflow-x-auto rounded-lg border border-white/10 bg-black/40 p-3 text-xs leading-snug text-white/75"
+          className="overflow-x-auto rounded-lg border border-line bg-tray p-3.5 font-mono text-[13px] leading-snug text-tx2"
         >
-          {code.join("\n")}
+          {gameWords(code.join("\n"))}
         </pre>
       );
       continue;
@@ -59,13 +60,13 @@ function renderBlocks(body: string): ReactNode[] {
       const [header, ...rest] = rows;
       blocks.push(
         <div key={`table-${index}`} className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+          <table className="w-full border-collapse text-[15px]">
             <thead>
               <tr>
                 {header?.map((cell, cellIndex) => (
                   <th
                     key={cellIndex}
-                    className="border-b border-white/15 px-2 py-1 text-left font-semibold text-white/70"
+                    className="border-b border-line2 px-2 py-2 text-left text-[13px] font-medium uppercase tracking-[1px] text-mut"
                   >
                     {inline(cell)}
                   </th>
@@ -78,8 +79,8 @@ function renderBlocks(body: string): ReactNode[] {
                   {row.map((cell, cellIndex) => (
                     <td
                       key={cellIndex}
-                      className={`border-b border-white/5 px-2 py-1 ${
-                        cellIndex === 0 ? "text-white/80" : "text-right tabular-nums text-white/70"
+                      className={`border-b border-line px-2 py-2 ${
+                        cellIndex === 0 ? "text-tx2" : "text-right font-mono text-[14px] text-tx2"
                       }`}
                     >
                       {inline(cell)}
@@ -136,25 +137,25 @@ function inline(text: string): ReactNode[] {
   return parts.map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) {
       return (
-        <strong key={index} className="font-semibold text-white">
-          {part.slice(2, -2)}
+        <strong key={index} className="font-semibold text-tx">
+          {gameWords(part.slice(2, -2))}
         </strong>
       );
     }
     if (part.startsWith("`") && part.endsWith("`")) {
       return (
-        <code key={index} className="rounded bg-white/10 px-1 py-0.5 text-[0.85em]">
+        <code key={index} className="rounded bg-panel px-1.5 py-0.5 font-mono text-[0.85em]">
           {part.slice(1, -1)}
         </code>
       );
     }
     if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
       return (
-        <em key={index} className="text-white/90">
+        <em key={index} className="text-tx">
           {part.slice(1, -1)}
         </em>
       );
     }
-    return <Fragment key={index}>{part}</Fragment>;
+    return <Fragment key={index}>{gameWords(part)}</Fragment>;
   });
 }

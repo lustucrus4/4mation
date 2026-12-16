@@ -2,8 +2,19 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import LessonBody from "../components/learn/LessonBody";
 import RuleDiagram, { type CellValue } from "../components/learn/RuleDiagram";
-import Card from "../components/ui/Card";
+import { buttonClass } from "../components/ui/Button";
+import { ArrowRight } from "../components/ui/icons";
+import { BackLink, ErrorNote, Kicker, PageTitle } from "../components/ui/kit";
+import { gameWords } from "../lib/winLine";
 import { fetchLesson, fetchLessons, type Lesson } from "../lib/learnApi";
+
+/** Suite pratique proposée à la fin de certaines leçons. */
+const FOLLOW_UP: Record<string, { to: string; label: string }> = {
+  intro: { to: "/learn/rules", label: "Voir les règles illustrées" },
+  ouvertures: { to: "/learn/openings", label: "Ouvrir l’explorateur d’ouvertures" },
+  "lire-coach": { to: "/learn/trainer", label: "Lancer l’entraîneur" },
+  menaces: { to: "/learn/rules", label: "Voir les menaces illustrées" },
+};
 
 export default function LessonDetailPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
@@ -24,6 +35,8 @@ export default function LessonDetailPage() {
 
   useEffect(() => {
     if (!lessonId) return;
+    setLesson(null);
+    setError(null);
     fetchLesson(lessonId)
       .then(setLesson)
       .catch((err) => setError(err instanceof Error ? err.message : "Erreur"));
@@ -31,96 +44,59 @@ export default function LessonDetailPage() {
 
   if (error) {
     return (
-      <div className="space-y-4">
-        <Link to="/learn/lessons" className="inline-block py-2 text-sm text-white/60 hover:text-accent">
-          ← Leçons
-        </Link>
-        <p className="text-p1">{error}</p>
+      <div className="mx-auto max-w-[760px]">
+        <BackLink to="/learn/lessons">Leçons</BackLink>
+        <ErrorNote>{error}</ErrorNote>
       </div>
     );
   }
 
   if (!lesson) {
-    return <p className="text-white/60">Chargement…</p>;
+    return <p className="mx-auto max-w-[760px] text-mut">Chargement…</p>;
   }
 
+  const follow = FOLLOW_UP[lesson.id];
+
   return (
-    <article className="mx-auto max-w-2xl space-y-6">
-      <Link to="/learn/lessons" className="inline-block py-2 text-sm text-white/60 hover:text-accent">
-        ← Leçons
-      </Link>
-      <header>
-        <span className="text-xs font-bold uppercase text-white/60">{lesson.level}</span>
-        <h1 className="mt-1 text-3xl font-black text-accent">{lesson.title}</h1>
-        <p className="mt-1 text-sm text-white/60">~{lesson.duration_min} min de lecture</p>
-      </header>
+    <article className="mx-auto max-w-[760px]">
+      <BackLink to="/learn/lessons">Leçons</BackLink>
+      <Kicker className="mt-2">
+        {lesson.level} · ~{lesson.duration_min} min de lecture
+      </Kicker>
+      <PageTitle>{gameWords(lesson.title)}</PageTitle>
 
       {lesson.sections.map((s) => (
-        <Card key={s.heading}>
-          <h2 className="text-lg font-bold text-accent">{s.heading}</h2>
+        <section key={s.heading} className="mt-8 border-t border-line pt-6">
+          <h2 className="text-[22px] font-semibold leading-tight">{gameWords(s.heading)}</h2>
           <LessonBody body={s.body} />
           {s.diagram && (
-            <div className="mt-4">
+            <div className="mt-5">
               <RuleDiagram
                 board={s.diagram.board as CellValue[][]}
                 highlights={s.diagram.highlights}
                 labels={s.diagram.labels}
-                winLine={s.diagram.win_line}
                 caption={s.diagram.caption}
               />
             </div>
           )}
-        </Card>
+        </section>
       ))}
 
-      {lesson.id === "intro" && (
-        <Link
-          to="/learn/rules"
-          className="inline-block rounded-lg bg-accent/15 px-4 py-2 text-sm font-semibold text-accent hover:bg-accent/25"
-        >
-          Voir les règles illustrées →
-        </Link>
-      )}
-
-      {lesson.id === "ouvertures" && (
-        <Link
-          to="/learn/openings"
-          className="inline-block rounded-lg bg-accent/15 px-4 py-2 text-sm font-semibold text-accent hover:bg-accent/25"
-        >
-          Ouvrir l'explorateur d'ouvertures →
-        </Link>
-      )}
-
-      {lesson.id === "lire-coach" && (
-        <Link
-          to="/learn/trainer"
-          className="inline-block rounded-lg bg-accent/15 px-4 py-2 text-sm font-semibold text-accent hover:bg-accent/25"
-        >
-          Lancer l'entraîneur →
-        </Link>
-      )}
-
-      {lesson.id === "menaces" && (
-        <Link
-          to="/learn/rules"
-          className="inline-block rounded-lg bg-accent/15 px-4 py-2 text-sm font-semibold text-accent hover:bg-accent/25"
-        >
-          Voir les menaces illustrées →
-        </Link>
-      )}
-
-      <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6">
-        <Link to="/learn/lessons" className="py-2 text-sm text-white/60 hover:text-accent">
-          ← Toutes les leçons
-        </Link>
+      <nav className="mt-9 flex flex-wrap items-center gap-3 border-t border-line pt-6">
         {next && (
-          <Link
-            to={`/learn/lessons/${next.id}`}
-            className="rounded-lg bg-accent px-4 py-2.5 text-sm font-bold text-deep transition hover:bg-accent-hover"
-          >
-            Leçon suivante : {next.title} →
+          <Link to={`/learn/lessons/${next.id}`} className={buttonClass("primary")}>
+            Leçon suivante : {gameWords(next.title)}
+            <ArrowRight size={14} />
           </Link>
         )}
+        {follow && (
+          <Link to={follow.to} className={buttonClass("secondary")}>
+            {follow.label}
+          </Link>
+        )}
+        <Link to="/learn/lessons" className={buttonClass("ghost")}>
+          Toutes les leçons
+        </Link>
       </nav>
     </article>
   );

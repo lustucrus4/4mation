@@ -1,31 +1,17 @@
-import { Routes, Route, Link, useLocation } from "react-router-dom";
+import { Routes, Route, NavLink } from "react-router-dom";
 import PlayPage from "./PlayPage";
 import OnlinePlayPage from "./OnlinePlayPage";
+import { tabClass } from "../components/ui/kit";
 
 function PlayNav() {
-  const { pathname } = useLocation();
-  const isOnline = pathname.includes("/play/online");
-
   return (
-    <nav className="mb-6 flex gap-2 rounded-xl border border-white/10 bg-white/5 p-1">
-      <Link
-        to="/play"
-        className={[
-          "flex-1 rounded-lg px-4 py-2 text-center text-sm font-semibold transition",
-          !isOnline ? "bg-accent text-deep" : "text-white/70 hover:text-white",
-        ].join(" ")}
-      >
-        vs IA
-      </Link>
-      <Link
-        to="/play/online"
-        className={[
-          "flex-1 rounded-lg px-4 py-2 text-center text-sm font-semibold transition",
-          isOnline ? "bg-accent text-deep" : "text-white/70 hover:text-white",
-        ].join(" ")}
-      >
+    <nav aria-label="Mode de jeu" className="mb-6 flex gap-7 border-b border-line">
+      <NavLink to="/play" end className={tabClass}>
+        Contre l’IA
+      </NavLink>
+      <NavLink to="/play/online" className={tabClass}>
         En ligne
-      </Link>
+      </NavLink>
     </nav>
   );
 }

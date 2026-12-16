@@ -43,18 +43,23 @@ async function ensureInit(): Promise<Lab211AuthSdk> {
   return sdk;
 }
 
-/** Monte le bouton SSO dans `el`. */
-export async function mountLab211Button(el: HTMLElement): Promise<void> {
+/** Ouvre la fenêtre de connexion Lab211 ; la session se met à jour via `onChange`. */
+export async function openLab211Login(): Promise<void> {
   try {
     const sdk = await ensureInit();
-    el.replaceChildren();
-    sdk.mountButton(el, {
-      className: "lab211-auth-btn",
-      loginLabel: "Connexion",
-      logoutLabel: "Se déconnecter",
-    });
+    await sdk.openLogin?.();
   } catch {
-    /* auth indisponible — le site reste utilisable en invité */
+    /* auth indisponible : le site reste utilisable en invité */
+  }
+}
+
+/** Déconnecte le compte Lab211 ; la session se met à jour via `onChange`. */
+export async function logoutLab211(): Promise<void> {
+  try {
+    const sdk = await ensureInit();
+    await sdk.logout?.();
+  } catch {
+    /* rien à faire : la session expirera d'elle-même */
   }
 }
 
@@ -70,7 +75,7 @@ export async function getLab211Session(force = false): Promise<Lab211Session> {
       };
     }
     const user = sdk.getUser?.();
-    return { authenticated: Boolean(user?.id), user: user ?? null };
+    return { authenticated: Boolean(user?.id), user: user?.id ? (user as Lab211User) : null };
   } catch {
     return { authenticated: false, user: null };
   }

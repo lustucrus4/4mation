@@ -5,17 +5,17 @@ const LABELS: Record<string, string> = {
   inaccuracy: "Imprécision",
   mistake: "Erreur",
   blunder: "Gaffe",
-  unknown: "—",
+  unknown: "Non analysé",
 };
 
 const COLORS: Record<string, string> = {
-  best: "#7bed9f",
-  excellent: "#a8e6cf",
-  good: "#11f1cc",
-  inaccuracy: "#feca57",
-  mistake: "#ff9f43",
-  blunder: "#ff4757",
-  unknown: "rgba(255,255,255,0.4)",
+  best: "#5EE0A0",
+  excellent: "#5EE0A0",
+  good: "#B4AFE0",
+  inaccuracy: "#FFC857",
+  mistake: "#FF9F43",
+  blunder: "#FF6B5E",
+  unknown: "#8E88C8",
 };
 
 export function classificationLabel(c: string): string {
@@ -43,9 +43,9 @@ const NATURE_LABELS: Record<string, string> = {
 };
 
 const NATURE_COLORS: Record<string, string> = {
-  proven: "#7bed9f",
-  estimated: "#feca57",
-  unknown: "rgba(255,255,255,0.4)",
+  proven: "#5EE0A0",
+  estimated: "#B4AFE0",
+  unknown: "#8E88C8",
 };
 
 export function natureLabel(n: string): string {

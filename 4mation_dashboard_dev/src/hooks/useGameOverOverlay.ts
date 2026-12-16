@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameOverIntro } from "../components/game/GameOverOverlay";
 
-export const GAME_OVER_OVERLAY_MS = 10_000;
+/** 0 : le panneau de fin de partie reste sous le plateau jusqu'à la partie suivante. */
+export const GAME_OVER_OVERLAY_MS = 0;
 
 export function useGameOverOverlay(autoDismissMs = GAME_OVER_OVERLAY_MS) {
   const [intro, setIntro] = useState<GameOverIntro | null>(null);

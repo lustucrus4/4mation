@@ -1,13 +1,13 @@
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import Card from "../components/ui/Card";
-import Button from "../components/ui/Button";
+import Button, { buttonClass } from "../components/ui/Button";
 import GameHistoryList from "../components/account/GameHistoryList";
+import AuthButton from "../components/auth/AuthButton";
+import { ErrorNote, H2, Kicker, PageTitle, Section } from "../components/ui/kit";
 import { useAccount } from "../hooks/useAccount";
 import { fetchGames } from "../lib/accountApi";
 import { parseApiErrorMessage } from "../lib/apiErrors";
-import { useEffect } from "react";
-import { Link } from "react-router-dom";
-import AuthButton from "../components/auth/AuthButton";
 
 export default function AnalyzePage() {
   const { authenticated, authLoading, refresh } = useAccount();
@@ -32,51 +32,68 @@ export default function AnalyzePage() {
   const historyError = gamesQuery.isError
     ? parseApiErrorMessage(gamesQuery.error, "Impossible de charger l'historique.")
     : null;
+  const games = gamesQuery.data ?? [];
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-black text-accent">Analyser</h1>
-        <p className="mt-1 text-sm text-white/60">
-          Historique de vos parties enregistrées (IA et en ligne) — cliquez sur une partie pour la revue
-          détaillée (précision, classification des coups, relecture).
-        </p>
-      </header>
+    <div className="mx-auto max-w-[900px]">
+      <Kicker>Analyser</Kicker>
+      <PageTitle>Vos parties</PageTitle>
+      <p className="mt-3 max-w-[640px] text-[17px] leading-normal text-mut">
+        Ouvrez une partie pour la revoir coup par coup : chances de chaque camp, erreurs et
+        meilleur coup.
+      </p>
 
-      {authLoading && <p className="text-white/60">Chargement…</p>}
+      {authLoading && <p className="mt-7 text-mut">Chargement…</p>}
 
       {!authLoading && !authenticated && (
-        <Card>
-          <p className="text-white/70">
-            Connectez-vous pour retrouver l&apos;historique de vos parties contre les bots et en ligne.
+        <Section>
+          <H2>Parties enregistrées</H2>
+          <p className="mt-2.5 max-w-[560px] text-[17px] leading-normal text-tx2">
+            Connectez-vous pour retrouver ici vos parties contre l’IA et en ligne. Sans compte,
+            vous pouvez jouer, mais rien n’est enregistré.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap gap-3">
             <AuthButton />
-            <Link to="/play" className="py-2 text-sm text-accent hover:underline">
-              Jouer en invité →
+            <Link to="/play" className={buttonClass("secondary")}>
+              Jouer sans compte
             </Link>
           </div>
-        </Card>
+        </Section>
       )}
 
       {authenticated && (
-        <Card>
-          <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-white/60">
-            Parties enregistrées
-          </h2>
-          {gamesQuery.isLoading ? (
-            <p className="text-white/60">Chargement…</p>
-          ) : gamesQuery.isError ? (
-            <div className="space-y-3">
-              <p className="text-p1">{historyError}</p>
-              <Button variant="secondary" onClick={() => void gamesQuery.refetch()}>
-                Réessayer
-              </Button>
-            </div>
-          ) : (
-            <GameHistoryList games={gamesQuery.data ?? []} linkToReview />
-          )}
-        </Card>
+        <Section>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <H2>Parties enregistrées{games.length ? ` · ${games.length}` : ""}</H2>
+            <p className="text-sm text-dim">Le carré indique la couleur que vous jouiez.</p>
+          </div>
+          <div className="mt-3.5">
+            {gamesQuery.isLoading ? (
+              <p className="text-mut">Chargement…</p>
+            ) : gamesQuery.isError ? (
+              <>
+                <ErrorNote>{historyError}</ErrorNote>
+                <Button variant="secondary" className="mt-3" onClick={() => void gamesQuery.refetch()}>
+                  Réessayer
+                </Button>
+              </>
+            ) : (
+              <GameHistoryList
+                games={games}
+                linkToReview
+                emptyMessage="Aucune partie enregistrée pour l’instant. Terminez une partie contre l’IA ou en ligne : elle apparaîtra ici."
+              />
+            )}
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link to="/play" className={buttonClass("primary")}>
+              Jouer une partie
+            </Link>
+            <Link to="/learn/erreurs" className={buttonClass("secondary")}>
+              Rejouer mes erreurs
+            </Link>
+          </div>
+        </Section>
       )}
     </div>
   );

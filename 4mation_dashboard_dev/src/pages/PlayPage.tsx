@@ -1,14 +1,39 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Board, { emptyBoard } from "../components/game/Board";
 import GameOverOverlay from "../components/game/GameOverOverlay";
-import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
-import Select from "../components/ui/Select";
+import {
+  ErrorNote,
+  H2,
+  Kicker,
+  PageTitle,
+  Pill,
+  PlayerStrip,
+  Section,
+  SideSquare,
+  StatusLine,
+  ToolLayout,
+} from "../components/ui/kit";
 import { useGame } from "../hooks/useGame";
 import { useAccount } from "../hooks/useAccount";
 import { boardInteractionProps } from "../lib/boardInteraction";
 import { ADAPTIVE_BOT_ID, hasAdaptiveElo, setAdaptiveElo } from "../lib/adaptive";
+
+type SidePref = "rose" | "bleu" | "hasard";
+const SIDE_KEY = "4mation.sidePref";
+
+const SIDES: { id: SidePref; label: string; sub: string; player?: number }[] = [
+  { id: "rose", label: "Rose", sub: "vous commencez", player: 1 },
+  { id: "bleu", label: "Bleu", sub: "le cerveau commence", player: 2 },
+  { id: "hasard", label: "Au hasard", sub: "tiré à chaque partie" },
+];
+
+function loadSidePref(current: number): SidePref {
+  const v = localStorage.getItem(SIDE_KEY);
+  if (v === "hasard") return "hasard";
+  return current === 2 ? "bleu" : "rose";
+}
 
 export default function PlayPage() {
   const game = useGame();
@@ -16,6 +41,7 @@ export default function PlayPage() {
   const { authenticated, profile } = useAccount();
   const { state, busy, mode } = game;
   const initRef = useRef(false);
+  const [sidePref, setSidePref] = useState<SidePref>(() => loadSidePref(game.humanColor));
 
   useEffect(() => {
     if (initRef.current) return;
@@ -32,183 +58,177 @@ export default function PlayPage() {
 
   const board = state?.board ?? emptyBoard();
   const me = game.humanColor;
-  const colorName = (p: number) => (p === 1 ? "rouge" : "bleu");
   const boardUi = boardInteractionProps(state ?? undefined, { humanColor: me });
-  const colorPicker = (
-    <div className="flex gap-2" role="group" aria-label="Votre couleur">
-      {[1, 2].map((c) => (
-        <button
-          key={c}
-          type="button"
-          disabled={busy}
-          aria-pressed={me === c}
-          onClick={() => me !== c && game.setHumanColor(c)}
-          className={`min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-            me === c ? "bg-accent text-black" : "bg-white/10 text-white/70 hover:bg-white/20"
-          }`}
-        >
-          <span
-            className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-full ${c === 1 ? "bg-p1" : "bg-p2"}`}
-          />
-          {c === 1 ? "Rouge (en premier)" : "Bleu (en second)"}
-        </button>
-      ))}
-    </div>
-  );
-  const botOptions = game.bots.map((b) => ({
-    value: b.id,
-    label: b.id === ADAPTIVE_BOT_ID ? `${b.name} (≈ ${game.adaptiveElo} Elo)` : b.name,
-    title: b.description,
-  }));
-  const eloBadge =
-    authenticated && profile?.rating ? (
-      <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs font-bold text-accent">
-        {profile.rating.elo} Elo
-      </span>
-    ) : null;
+  const bot = game.bots.find((b) => b.id === game.selectedBotId);
+  const history = state?.history ?? [];
 
-  return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_280px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-      {/* Mobile : titre et choix de l'adversaire au-dessus du plateau */}
-      <header className="space-y-3 md:hidden">
-        <div className="flex items-baseline justify-between gap-2">
-          <h1 className="text-2xl font-black text-accent">Jouer</h1>
-          {eloBadge}
-        </div>
-        <Select
-          id="bot-mobile"
-          value={game.selectedBotId}
-          disabled={busy}
-          onChange={game.setSelectedBotId}
-          aria-label="Adversaire IA"
-          options={botOptions}
-        />
-        {colorPicker}
-      </header>
+  /** Lance une partie avec le camp voulu (changer de camp relance déjà une partie). */
+  const startWith = (color: number) => {
+    if (color !== me) game.setHumanColor(color);
+    else void game.newGame("standard");
+  };
 
-      <div className="relative">
+  const chooseSide = (pref: SidePref) => {
+    if (busy) return;
+    setSidePref(pref);
+    localStorage.setItem(SIDE_KEY, pref);
+    if (pref === "hasard") startWith(Math.random() < 0.5 ? 1 : 2);
+    else if ((pref === "rose" ? 1 : 2) !== me) game.setHumanColor(pref === "rose" ? 1 : 2);
+  };
+
+  const newGame = () => {
+    game.dismissGameOverOverlay();
+    if (sidePref === "hasard") startWith(Math.random() < 0.5 ? 1 : 2);
+    else void game.newGame("standard");
+  };
+
+  const main = (
+    <>
+      <PlayerStrip
+        left={{ label: `Cerveau${bot ? ` · ${bot.name}` : ""}`, player: me === 1 ? 2 : 1 }}
+        right={{ label: "Vous", player: me }}
+      />
+      <div className="mt-2.5">
         <Board
           board={board}
           playable={boardUi.playable}
-          dimInvalid={boardUi.dimInvalid}
-          muteEmpty={boardUi.muteEmpty}
+          playColor={me}
           lastMove={state?.last_move ?? null}
           thinking={busy}
           onCellClick={({ row, col }) => game.playHuman(row, col)}
         />
-
-        {game.gameOverOverlay ? (
-          <GameOverOverlay
-            intro={game.gameOverOverlay}
-            onDismiss={game.dismissGameOverOverlay}
-            primaryAction={{
-              label: "Nouvelle partie",
-              onClick: () => {
-                game.dismissGameOverOverlay();
-                void game.newGame("standard");
-              },
-            }}
-            secondaryAction={
-              game.gameOverOverlay.savedGameId
-                ? {
-                    label: "Analyser la partie",
-                    onClick: () => {
-                      navigate(`/analyze/${game.gameOverOverlay!.savedGameId}`);
-                    },
-                  }
-                : undefined
-            }
-          />
-        ) : null}
-
-        <p className="mt-4 text-center text-lg font-semibold text-accent" aria-live="polite">
-          {game.gameOverOverlay ? null : game.message}
-        </p>
-        {game.error && (
-          <p className="mt-2 text-center text-sm text-p1">{game.error}</p>
-        )}
-        {state && state.move_count > 0 && !state.is_terminal && (
-          <p className="mt-1 text-center text-xs text-white/60">
-            Coup {state.move_count} ·{" "}
-            {state.current_player === me
-              ? `à vous (${colorName(me)})`
-              : `à l'IA (${colorName(state.current_player)})`}
-          </p>
-        )}
       </div>
 
-      <aside className="space-y-4">
-        <div className="hidden items-baseline justify-between gap-2 md:flex">
-          <h1 className="text-2xl font-black text-accent">Jouer</h1>
-          {eloBadge}
-        </div>
-
-        <Card className="hidden md:block">
-          <label className="mb-1.5 block text-sm font-bold uppercase tracking-wide text-white/60" htmlFor="bot">
-            Adversaire IA
-          </label>
-          <Select
-            id="bot"
-            value={game.selectedBotId}
-            disabled={busy}
-            onChange={game.setSelectedBotId}
-            aria-label="Adversaire IA"
-            options={botOptions}
-          />
-          <p className="mb-1.5 mt-4 block text-sm font-bold uppercase tracking-wide text-white/60">
-            Votre couleur
-          </p>
-          {colorPicker}
-          <p className="mt-3 text-xs text-white/60">
-            Mode classique sans aide. Pour vous entraîner avec les % et le coach, utilisez{" "}
-            <Link to="/learn/trainer" className="py-1 text-accent hover:underline">
-              l&apos;entraîneur
-            </Link>
-            .
-          </p>
-        </Card>
-
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => game.newGame("standard")} disabled={busy}>
-            Nouvelle partie
-          </Button>
-          <Button variant="ghost" onClick={() => game.undo()} disabled={!game.canUndo}>
-            Annuler
-          </Button>
-          {state && state.current_player !== me && !state.is_terminal && (
-            <Button variant="secondary" onClick={() => game.playAi()} disabled={busy}>
-              Coup de l&apos;IA
-            </Button>
-          )}
-        </div>
-
-        <Timeline history={state?.history ?? []} me={me} />
-      </aside>
-    </div>
+      {game.gameOverOverlay ? (
+        <GameOverOverlay
+          intro={game.gameOverOverlay}
+          primaryAction={{ label: "Nouvelle partie", onClick: newGame }}
+          secondaryAction={
+            game.gameOverOverlay.savedGameId
+              ? {
+                  label: "Analyser la partie",
+                  onClick: () => navigate(`/analyze/${game.gameOverOverlay!.savedGameId}`),
+                }
+              : undefined
+          }
+        />
+      ) : (
+        <StatusLine
+          sub={
+            <span className="font-mono text-[13px]">
+              {history.length ? `Coup ${history.length}` : "Nouvelle partie"}
+            </span>
+          }
+        >
+          {game.message}
+        </StatusLine>
+      )}
+      {game.error && <ErrorNote>{game.error}</ErrorNote>}
+    </>
   );
-}
 
-function Timeline({
-  history,
-  me,
-}: {
-  history: { index: number; player: number; row: number; col: number }[];
-  me: number;
-}) {
-  if (!history.length) return null;
-  return (
-    <Card className="max-h-48 overflow-y-auto !p-3">
-      <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-white/60">Historique</h2>
-      <ol className="space-y-1 text-sm text-white/70">
-        {history.map((e) => {
-          const who = e.player === me ? "Vous" : "IA";
-          return (
-            <li key={e.index}>
-              <span className="text-white/60">#{e.index}</span> {who} ({e.player === 1 ? "rouge" : "bleu"}) : ({e.row + 1}, {e.col + 1})
-            </li>
-          );
-        })}
-      </ol>
-    </Card>
+  const side = (
+    <>
+      <div className="hidden lg:block">
+        <Kicker>Contre l’IA</Kicker>
+        <PageTitle>Jouer</PageTitle>
+      </div>
+      <h1 className="sr-only lg:hidden">Jouer contre l’IA</h1>
+
+      <Section className="!mt-0 border-t-0 !pt-0 lg:!mt-5 lg:border-t lg:!pt-[18px]">
+        <H2>Adversaire</H2>
+        <div className="mt-3 grid grid-cols-2 gap-2 min-[420px]:grid-cols-3" role="group" aria-label="Adversaire">
+          {game.bots.map((b) => (
+            <Pill
+              key={b.id}
+              active={b.id === game.selectedBotId}
+              disabled={busy}
+              onClick={() => game.setSelectedBotId(b.id)}
+              className="w-full !px-2"
+            >
+              {b.name}
+            </Pill>
+          ))}
+        </div>
+        <p className="mt-3 min-h-[44px] text-[15px] leading-snug text-tx2">
+          {bot?.description ? `${bot.description}.` : ""}
+          {bot?.id === ADAPTIVE_BOT_ID ? ` Il joue en ce moment à environ ${game.adaptiveElo} Elo.` : ""}
+        </p>
+      </Section>
+
+      <Section className="!mt-[18px]">
+        <H2>Votre camp</H2>
+        <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Votre camp">
+          {SIDES.map((s) => {
+            const on = sidePref === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={on}
+                disabled={busy}
+                onClick={() => chooseSide(s.id)}
+                className={`flex min-h-16 w-full cursor-pointer flex-col items-start justify-center gap-0.5 rounded-md border px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-45 ${
+                  on ? "border-tx bg-panel" : "border-neut hover:border-mut hover:bg-hover"
+                }`}
+              >
+                <span className="flex items-center gap-2 text-base font-semibold leading-tight">
+                  {s.player ? <SideSquare player={s.player} /> : null}
+                  {s.label}
+                </span>
+                <span className="text-[13px] leading-tight text-mut">{s.sub}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-sm text-mut">
+          Rose pose toujours le premier cube. Changer de camp lance une nouvelle partie.
+          {sidePref === "hasard" ? ` Cette partie : vous jouez ${me === 1 ? "Rose" : "Bleu"}.` : ""}
+        </p>
+      </Section>
+
+      <div className="mt-[22px] flex flex-wrap gap-2.5">
+        <Button onClick={newGame} disabled={busy}>
+          Nouvelle partie
+        </Button>
+        <Button variant="secondary" onClick={() => game.undo()} disabled={!game.canUndo}>
+          Annuler le coup
+        </Button>
+        {state && state.current_player !== me && !state.is_terminal && !busy && (
+          <Button variant="secondary" onClick={() => game.playAi()}>
+            Faire jouer le cerveau
+          </Button>
+        )}
+      </div>
+      <p className="mt-4 text-sm leading-normal text-mut">
+        Mode classique, sans aide. Pour jouer avec les pourcentages et le coach, passez par{" "}
+        <Link to="/learn/trainer" className="text-tx underline underline-offset-2">
+          l’entraîneur
+        </Link>
+        .
+      </p>
+
+      <Section className="!mt-5">
+        <H2>Historique</H2>
+        {history.length === 0 ? (
+          <p className="mt-2.5 text-[15px] text-mut">Aucun coup joué.</p>
+        ) : (
+          <ol className="mt-2.5 flex max-h-[150px] flex-col gap-1 overflow-y-auto font-mono text-sm">
+            {[...history].reverse().map((e) => (
+              <li key={e.index} className="grid grid-cols-[44px_28px_96px_1fr] items-center">
+                <span className="text-dim">#{e.index}</span>
+                <SideSquare player={e.player} size={12} />
+                <span>{e.player === me ? "Vous" : "Cerveau"}</span>
+                <span>
+                  ({e.row + 1}, {e.col + 1})
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </Section>
+    </>
   );
+
+  return <ToolLayout main={main} side={side} />;
 }

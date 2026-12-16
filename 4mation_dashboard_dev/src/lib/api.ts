@@ -46,7 +46,7 @@ export function friendlyApiMessage(status: number, body: string): string {
     /* corps non JSON (page d'erreur HTML de nginx ou Flask) */
   }
   if (status === 0) return "Impossible de joindre le serveur. Vérifiez votre connexion.";
-  if (status === 401) return "Session expirée — reconnectez-vous via le bouton Connexion.";
+  if (status === 401) return "Session expirée : reconnectez-vous avec le bouton Connexion.";
   if (status === 404) return "Ressource introuvable.";
   if (status === 429) return "Trop de requêtes. Patientez quelques secondes.";
   if (status >= 502 && status <= 504) {

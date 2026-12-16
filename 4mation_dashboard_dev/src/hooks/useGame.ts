@@ -63,16 +63,16 @@ function statusMessage(
   let base: string;
   if (state.is_terminal) {
     if (!state.winner) base = "Match nul.";
-    else if (state.winner === me) base = "Vous avez gagné ! 🎉";
-    else base = mode === "learning" ? "Le coach a gagné." : "L'IA a gagné.";
+    else if (state.winner === me) base = "Vous avez gagné.";
+    else base = mode === "learning" ? "Le coach a gagné." : "Le cerveau a gagné.";
   } else if (state.current_player === me) {
     const count = state.valid_actions.length;
     base =
       count >= 49
-        ? "Premier coup — cliquez où vous voulez."
-        : `À vous de jouer (${count} case${count > 1 ? "s" : ""} valide${count > 1 ? "s" : ""}).`;
+        ? "À vous de jouer : posez votre premier cube où vous voulez"
+        : "À vous de jouer sur une case encadrée";
   } else {
-    base = mode === "learning" ? "Le coach réfléchit…" : "Tour de l'IA…";
+    base = mode === "learning" ? "Le coach réfléchit…" : "Le cerveau réfléchit…";
   }
   if (state.is_terminal && saved && typeof saved.elo_delta === "number") {
     const sign = saved.elo_delta >= 0 ? "+" : "";
@@ -212,7 +212,7 @@ export function useGame() {
   const opponentNameForMode = useCallback((m: GameMode) => {
     if (m === "learning") return "Coach";
     const bot = botsRef.current.find((b) => b.id === botIdRef.current);
-    return bot?.name ?? "IA";
+    return bot?.name ?? "le cerveau";
   }, []);
 
   const applyState = useCallback(
@@ -270,7 +270,7 @@ export function useGame() {
         applyState(s);
         // Joueur en bleu : l'IA ouvre la partie.
         if (m === "standard" && color === 2 && !s.is_terminal && s.current_player === 1) {
-          setMessage("Réflexion de l'IA…");
+          setMessage("Le cerveau réfléchit…");
           const ai = await aiMove(apiBotId(botIdRef.current));
           applyState(ai.state, ai.saved_game ?? undefined);
         }
@@ -306,7 +306,7 @@ export function useGame() {
         applyState(finalState, saved ?? undefined);
 
         if (modeRef.current === "standard" && !res.terminal && res.next_player !== me()) {
-          setMessage("Réflexion de l'IA…");
+          setMessage("Le cerveau réfléchit…");
           try {
             const ai = await aiMove(apiBotId(botIdRef.current));
             finalState = ai.state;
@@ -331,15 +331,15 @@ export function useGame() {
         }
         if (finalState && finalState.current_player !== me() && modeRef.current === "standard") {
           try {
-            setMessage("Réflexion de l'IA…");
+            setMessage("Le cerveau réfléchit…");
             const ai = await aiMove(apiBotId(botIdRef.current));
             finalState = ai.state;
             saved = ai.saved_game ?? saved;
           } catch (aiErr) {
             setError(
               aiErr instanceof Error
-                ? `L'IA n'a pas pu jouer : ${aiErr.message}`
-                : "L'IA n'a pas pu jouer."
+                ? `Le cerveau n'a pas pu jouer : ${aiErr.message}`
+                : "Le cerveau n'a pas pu jouer."
             );
           }
         } else {
@@ -356,7 +356,7 @@ export function useGame() {
   const playAi = useCallback(async () => {
     if (busy) return;
     setBusy(true);
-    setMessage("Réflexion de l'IA…");
+    setMessage("Le cerveau réfléchit…");
     setError(null);
     try {
       const ai = await aiMove(apiBotId(botIdRef.current));

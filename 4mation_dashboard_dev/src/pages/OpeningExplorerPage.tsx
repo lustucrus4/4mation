@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import Board, { emptyBoard } from "../components/game/Board";
 import WinBar from "../components/game/WinBar";
 import RuleDiagram from "../components/learn/RuleDiagram";
 import { distinctFirstMovesDiagram } from "../components/learn/diagrams";
-import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
+import { Star } from "../components/ui/icons";
+import {
+  BackLink,
+  ErrorNote,
+  H2,
+  Kicker,
+  PageTitle,
+  Section,
+  StatusLine,
+  ToolLayout,
+  sideName,
+} from "../components/ui/kit";
 import { exploreOpening, type OpeningExplore } from "../lib/learnApi";
 
 /** Nom lisible de la source d'une évaluation, pour la barre de probabilité. */
 function sourceLabel(source?: string, exact?: boolean): string {
-  if (source === "tablebase") return exact ? "Valeur exacte (tablebase)" : "Tablebase";
-  if (source === "opening_book") return exact ? "Valeur prouvée par le moteur" : "Estimation du livre";
-  if (source === "engine") return exact ? "Valeur prouvée par le moteur" : "Estimation du moteur";
+  if (source === "tablebase") return exact ? "valeur exacte du solveur" : "solveur";
+  if (source === "opening_book") return exact ? "valeur prouvée" : "estimation du livre";
+  if (source === "engine") return exact ? "valeur prouvée" : "estimation du cerveau";
   return source ?? "";
 }
 
@@ -59,13 +69,10 @@ export default function OpeningExplorerPage() {
   };
 
   const board = data?.board ?? emptyBoard();
-  const playable = data?.is_terminal
-    ? []
-    : (data?.continuations ?? []).map((c) => c.move);
-  const dimInvalid = !busy && !data?.is_terminal && (data?.move_count ?? 0) > 0;
-  const muteEmpty = busy || !!data?.is_terminal;
+  const continuations = data?.continuations ?? [];
+  const playable = data?.is_terminal ? [] : continuations.map((c) => c.move);
   const rates: Record<string, number> = {};
-  for (const c of data?.continuations ?? []) {
+  for (const c of continuations) {
     if (typeof c.win_rate === "number") {
       rates[`${c.move.row},${c.move.col}`] = c.win_rate;
     }
@@ -74,120 +81,119 @@ export default function OpeningExplorerPage() {
     data?.best_move && Array.isArray(data.best_move)
       ? { row: data.best_move[0], col: data.best_move[1] }
       : null;
+  const toMove = moves.length % 2 === 0 ? 1 : 2;
 
-  const navButtons = (
-    <div className="flex flex-wrap gap-2">
-      <Button variant="ghost" onClick={undo} disabled={busy || moves.length === 0}>
-        Retour
-      </Button>
-      <Button variant="ghost" onClick={reset} disabled={busy || moves.length === 0}>
-        Réinitialiser
-      </Button>
-    </div>
+  const head = (
+    <>
+      <BackLink to="/learn">Apprendre</BackLink>
+      <Kicker className="mt-2">Apprendre</Kicker>
+      <PageTitle>Ouvertures</PageTitle>
+    </>
   );
 
-  return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_280px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-      {/* Mobile : titre au-dessus du plateau */}
-      <header className="md:hidden">
-        <Link to="/learn" className="inline-block py-2 text-sm text-white/60 hover:text-accent">
-          ← Apprendre
-        </Link>
-        <h1 className="text-2xl font-black text-accent">Ouvertures</h1>
-        <p className="mt-1 text-sm text-white/70">
-          Jouez des coups pour explorer le livre : chaque case affiche son taux de victoire.
-        </p>
-      </header>
+  const main = (
+    <>
+      <Board
+        board={board}
+        playable={playable}
+        playColor={toMove}
+        lastMove={data?.last_move ?? null}
+        bestMove={bestMove}
+        rates={Object.keys(rates).length ? rates : undefined}
+        ratesExact={data?.book?.exact}
+        thinking={busy}
+        onCellClick={({ row, col }) => playMove(row, col)}
+      />
+      <StatusLine
+        sub={
+          <span className="font-mono text-[13px]">
+            Coup {data?.move_count ?? 0}
+            {data?.analysis_label ? ` · ${data.analysis_label}` : ""}
+          </span>
+        }
+      >
+        {data?.is_terminal
+          ? "Partie terminée"
+          : !data && !error
+            ? "Chargement…"
+            : `À ${sideName(toMove)} de jouer : choisissez une case`}
+      </StatusLine>
+      {error && <ErrorNote>{error}</ErrorNote>}
 
-      <div>
-        <Board
-          board={board}
-          playable={playable}
-          dimInvalid={dimInvalid}
-          muteEmpty={muteEmpty}
-          lastMove={data?.last_move ?? null}
-          bestMove={bestMove}
-          rates={Object.keys(rates).length ? rates : undefined}
-          ratesExact={data?.book?.exact}
-          thinking={busy}
-          onCellClick={({ row, col }) => playMove(row, col)}
-        />
-
-        {data?.book && (
-          <WinBar
-            winRateP1={data.book.win_rate}
-            label={data.book.exact ? "Position résolue" : "Position dans le livre"}
-            source={sourceLabel(data.book.source, data.book.exact)}
-            exact={data.book.exact}
-          />
-        )}
-
-        <p className="mt-4 text-center text-sm text-white/60">
-          Coup {data?.move_count ?? 0}
-          {data?.is_terminal && " — Partie terminée"}
-        </p>
-        {error && <p className="mt-2 text-center text-sm text-p1">{error}</p>}
-        <div className="mt-4 flex justify-center md:hidden">{navButtons}</div>
+      <div className="mt-3.5 flex flex-wrap gap-2.5">
+        <Button variant="secondary" onClick={undo} disabled={busy || moves.length === 0}>
+          Retour
+        </Button>
+        <Button variant="secondary" onClick={reset} disabled={busy || moves.length === 0}>
+          Réinitialiser
+        </Button>
       </div>
 
-      <aside className="space-y-4">
-        <div className="hidden md:block">
-          <Link to="/learn" className="inline-block py-2 text-sm text-white/60 hover:text-accent">
-            ← Apprendre
-          </Link>
-          <h1 className="text-2xl font-black text-accent">Ouvertures</h1>
-        </div>
+      {data?.book && (
+        <WinBar
+          winRateP1={data.book.win_rate}
+          label={data.book.exact ? "Position résolue" : "Position dans le livre"}
+          source={sourceLabel(data.book.source, data.book.exact)}
+          exact={data.book.exact}
+          leftLabel="Rose"
+          rightLabel="Bleu"
+        />
+      )}
+    </>
+  );
 
-        <Card>
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-white/60">
-            Par où commencer
-          </h2>
-          <div className="flex justify-center">
-            <RuleDiagram {...distinctFirstMovesDiagram} compact />
-          </div>
-        </Card>
+  const side = (
+    <>
+      <p className="text-[17px] leading-normal text-tx2 lg:mt-3">
+        Jouez les coups des deux camps pour explorer le livre d’ouvertures. Chaque case affiche
+        les chances de victoire, en %, du joueur qui la choisit.
+      </p>
 
-        <div className="hidden md:block">{navButtons}</div>
-
-        <Card>
-          <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-white/60">
-            Continuations
-          </h2>
-          {(data?.continuations ?? []).length === 0 ? (
-            <p className="text-sm text-white/60">Aucune continuation.</p>
-          ) : (
-            <ul className="max-h-72 space-y-1.5 overflow-y-auto text-sm">
-              {(data?.continuations ?? []).map((c) => {
-                const wr =
-                  typeof c.win_rate === "number" ? Math.round(c.win_rate * 100) : null;
-                return (
-                  <li
-                    key={`${c.move.row},${c.move.col}`}
-                    className="flex items-center justify-between rounded-lg bg-white/5 px-3 py-1"
+      <Section className="!mt-5">
+        <H2>Continuations</H2>
+        {continuations.length === 0 ? (
+          <p className="mt-2.5 text-[15px] text-mut">Aucune continuation.</p>
+        ) : (
+          <ul className="mt-2.5 flex max-h-[320px] flex-col gap-1.5 overflow-y-auto">
+            {continuations.map((c) => {
+              const wr = typeof c.win_rate === "number" ? Math.round(c.win_rate * 100) : null;
+              const best = bestMove?.row === c.move.row && bestMove?.col === c.move.col;
+              return (
+                <li key={`${c.move.row},${c.move.col}`}>
+                  <button
+                    type="button"
+                    disabled={busy || !!data?.is_terminal}
+                    onClick={() => playMove(c.move.row, c.move.col)}
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md bg-panel px-3.5 text-left hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    <button
-                      type="button"
-                      disabled={busy || !!data?.is_terminal}
-                      onClick={() => playMove(c.move.row, c.move.col)}
-                      className="min-h-10 px-1 font-mono text-accent hover:underline disabled:opacity-50"
-                    >
+                    <span className="flex items-center gap-2 font-mono text-[15px]">
                       ({c.move.row + 1},{c.move.col + 1})
-                    </button>
-                    <span className="text-xs text-white/60">
-                      {wr !== null ? `${wr}%` : "—"}
+                      {best && (
+                        <span className="text-ok">
+                          <Star size={12} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="font-mono text-sm text-mut">
+                      {wr !== null ? `${wr} %` : "sans estimation"}
                       {c.in_book ? " · livre" : ""}
                     </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Card>
-
-        {data?.analysis_label && (
-          <p className="text-xs text-white/60">{data.analysis_label}</p>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </aside>
-    </div>
+      </Section>
+
+      <Section className="!mt-5">
+        <H2>Par où commencer</H2>
+        <div className="mt-3">
+          <RuleDiagram {...distinctFirstMovesDiagram} compact />
+        </div>
+      </Section>
+    </>
   );
+
+  return <ToolLayout head={head} main={main} side={side} />;
 }

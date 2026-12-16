@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import Board, { emptyBoard } from "../components/game/Board";
-import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
+import { Check } from "../components/ui/icons";
+import {
+  BackLink,
+  ErrorNote,
+  H2,
+  Kicker,
+  PageTitle,
+  PlayerStrip,
+  Section,
+  StatusLine,
+  ToolLayout,
+  sideName,
+} from "../components/ui/kit";
+import { gameWords } from "../lib/winLine";
 import MoveReasons from "../components/review/MoveReasons";
 import { useAccount } from "../hooks/useAccount";
 import { fetchGame, fetchGames } from "../lib/accountApi";
@@ -194,161 +206,179 @@ export default function MistakesPage() {
   };
 
   const loading = total === null || scanned < total;
-  const side = puzzle?.player_to_move === 2 ? "bleu" : "rouge";
+  const me = puzzle?.player_to_move === 2 ? 2 : 1;
   const finished = !!result?.correct || !!result?.solution;
+  const failed = !!result && !result.correct && !result.solution;
 
   let status: string;
+  let sub: string | undefined;
   if (!puzzle) {
-    status = loading ? "Analyse de vos parties…" : "";
+    status = loading ? "Analyse de vos parties…" : "Rien à rejouer pour l’instant";
   } else if (result?.correct) {
-    status = "Bien joué : c'est le bon coup !";
+    status = "Bien joué : c’est le bon coup";
   } else if (result?.solution) {
-    status = `La solution était ${cell(result.solution)}.`;
+    status = `La solution était ${cell(result.solution)}`;
   } else if (result) {
-    status = result.reason ?? "Ce n'est pas le bon coup.";
+    status = result.reason ? gameWords(result.reason) : "Ce n’est pas le bon coup";
+    sub = "Réessayez, ou affichez la solution.";
   } else {
-    status = `Vous jouez ${side} : trouvez un meilleur coup que dans votre partie.`;
+    status = "Trouvez un meilleur coup que dans votre partie";
+    sub = `Vous jouez ${sideName(me)}, sur une case encadrée.`;
   }
 
-  return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <header className="space-y-2 md:hidden">
-        <Link to="/learn" className="inline-block py-2 text-sm text-white/60 hover:text-accent">
-          ← Apprendre
-        </Link>
-        <h1 className="text-2xl font-black text-accent">Mes erreurs</h1>
-      </header>
+  const head = (
+    <>
+      <BackLink to="/learn">Apprendre</BackLink>
+      <Kicker className="mt-2">Apprendre</Kicker>
+      <PageTitle>Mes erreurs</PageTitle>
+    </>
+  );
 
-      <div>
+  const main = (
+    <>
+      <PlayerStrip
+        left={{ label: puzzle ? puzzle.source : "Vos dernières parties", player: puzzle ? (me === 1 ? 2 : 1) : null }}
+        right={{ label: puzzle ? `Vous jouez ${sideName(me)}` : "Vous", player: puzzle ? me : null }}
+      />
+      <div className="mt-2.5">
         <Board
           board={board}
           playable={busy ? [] : playable}
-          dimInvalid={!finished && !busy && !!puzzle}
-          muteEmpty={busy || finished || !puzzle}
+          playColor={me}
           lastMove={tried ?? (last ? { row: last.row, col: last.col } : null)}
           bestMove={result?.solution ?? null}
-          invalidMove={tried && result && !result.correct && !result.solution ? tried : null}
+          invalidMove={tried && failed ? tried : null}
           thinking={busy}
           onCellClick={({ row, col }) => void onCell(row, col)}
         />
-        <p
-          className={`mt-4 text-center text-lg font-semibold ${
-            result && !result.correct && !result.solution ? "text-p1" : "text-accent"
-          }`}
-          aria-live="polite"
-        >
-          {status}
-        </p>
-
-        {puzzle && result && (
-          <Card className="mt-3 !py-3">
-            {!result.correct && !result.solution && result.reasons && result.reasons.length > 0 && (
-              <MoveReasons playedReasons={result.reasons} />
-            )}
-            {result.solution && (
-              <MoveReasons
-                best={result.solution}
-                bestReasons={result.explanation}
-                title={result.correct ? "Pourquoi c'est le bon coup" : "La solution"}
-              />
-            )}
-          </Card>
-        )}
-
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {result && !finished && (
-            <Button onClick={retry} disabled={busy}>
-              Réessayer
-            </Button>
-          )}
-          {puzzle && !finished && (
-            <Button variant="secondary" onClick={() => void reveal()} disabled={busy}>
-              Voir la solution
-            </Button>
-          )}
-          {items.length > 1 && (
-            <Button
-              variant={finished ? "primary" : "secondary"}
-              onClick={() => go((index + 1) % items.length)}
-              disabled={busy}
-            >
-              Puzzle suivant
-            </Button>
-          )}
-        </div>
       </div>
+      <StatusLine tone={failed ? "bad" : result?.correct ? "ok" : "default"} sub={sub}>
+        {status}
+      </StatusLine>
 
-      <aside className="space-y-4">
-        <div className="hidden space-y-2 md:block">
-          <Link to="/learn" className="inline-block py-2 text-sm text-white/60 hover:text-accent">
-            ← Apprendre
-          </Link>
-          <h1 className="text-2xl font-black text-accent">Mes erreurs</h1>
-          <p className="text-sm text-white/70">
-            Les positions de vos dernières parties où un coup nettement meilleur existait. Trouvez-le !
-          </p>
-        </div>
+      {puzzle && result && (
+        <MoveReasons
+          playedTitle={failed && tried ? `Votre essai · ${cell(tried)}` : undefined}
+          playedReasons={failed ? result.reasons : undefined}
+          playedColor="var(--color-bad)"
+          best={result.solution}
+          bestReasons={result.solution ? result.explanation : undefined}
+          title={result.correct ? "Pourquoi c’est le bon coup" : "Meilleur coup"}
+        />
+      )}
 
-        {puzzle && (
-          <Card>
-            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-white/60">
-              Dans votre partie
-            </h2>
-            <ul className="space-y-1 text-sm text-white/75">
-              <li>{puzzle.source}</li>
-              <li>
-                Coup {puzzle.move_number} : vous avez joué {cell(puzzle.played)} (
-                {pct(puzzle.played_win_rate)})
-              </li>
-              <li>
-                Il existait un coup à {pct(puzzle.best_win_rate)}
-                {puzzle.exact ? " (prouvé)" : ""}
-              </li>
-              <li>Thème : {puzzle.theme}</li>
-            </ul>
-          </Card>
+      <div className="mt-[18px] flex flex-wrap gap-2.5">
+        {failed && (
+          <Button onClick={retry} disabled={busy}>
+            Réessayer
+          </Button>
         )}
+        {puzzle && !finished && (
+          <Button variant="secondary" onClick={() => void reveal()} disabled={busy}>
+            Voir la solution
+          </Button>
+        )}
+        {items.length > 1 && (
+          <Button
+            variant={finished ? "primary" : "secondary"}
+            onClick={() => go((index + 1) % items.length)}
+            disabled={busy}
+          >
+            Position suivante
+          </Button>
+        )}
+      </div>
+    </>
+  );
 
-        <Card>
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-white/60">
-            Puzzles ({items.length}){loading && total ? ` · analyse ${scanned}/${total}` : ""}
-          </h2>
-          {items.length ? (
-            <ul className="max-h-64 space-y-1 overflow-y-auto text-sm">
-              {items.map((p, i) => (
+  const side = (
+    <>
+      <p className="text-[17px] leading-normal text-tx2 lg:mt-3">
+        Les positions de vos dernières parties où un coup nettement meilleur existait. À vous de
+        le trouver.
+      </p>
+
+      {puzzle && (
+        <Section className="!mt-5">
+          <H2>Dans votre partie</H2>
+          <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[15px]">
+            <dt className="text-mut">Partie</dt>
+            <dd>{puzzle.source}</dd>
+            <dt className="text-mut">Coup {puzzle.move_number}</dt>
+            <dd>
+              vous avez joué <span className="font-mono">{cell(puzzle.played)}</span>, à{" "}
+              <span className="font-mono">{pct(puzzle.played_win_rate)}</span>
+            </dd>
+            <dt className="text-mut">Mieux</dt>
+            <dd>
+              un coup à <span className="font-mono">{pct(puzzle.best_win_rate)}</span>
+              {puzzle.exact ? ", prouvé" : ""}
+            </dd>
+            <dt className="text-mut">Thème</dt>
+            <dd>{gameWords(puzzle.theme)}</dd>
+          </dl>
+        </Section>
+      )}
+
+      <Section className="!mt-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <H2>Positions à rejouer · {items.length}</H2>
+          {loading && total ? (
+            <span className="font-mono text-[13px] text-dim">
+              analyse {scanned} / {total}
+            </span>
+          ) : null}
+        </div>
+        {items.length ? (
+          <ul className="mt-2.5 flex max-h-[290px] flex-col gap-0.5 overflow-y-auto">
+            {items.map((p, i) => {
+              const on = i === index;
+              return (
                 <li key={p.id}>
                   <button
                     type="button"
                     disabled={busy}
+                    aria-current={on ? "true" : undefined}
                     onClick={() => go(i)}
-                    className={`min-h-10 w-full rounded px-2 py-2 text-left transition ${
-                      i === index ? "bg-accent/20 text-accent" : "text-white/70 hover:bg-white/10"
+                    className={`flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-1.5 text-left disabled:cursor-not-allowed ${
+                      on ? "bg-panel shadow-[inset_2px_0_0_var(--color-rose)]" : "hover:bg-hover"
                     }`}
                   >
-                    {solved.has(p.id) ? "✓ " : ""}
-                    {p.theme} · coup {p.move_number}
-                    <span className="block text-xs text-white/45">{p.source}</span>
+                    <span className="min-w-0">
+                      <span className={`block truncate text-base ${on ? "font-semibold" : "text-tx2"}`}>
+                        {gameWords(p.theme)} · coup {p.move_number}
+                      </span>
+                      <span className="block truncate text-[13px] text-dim">{p.source}</span>
+                    </span>
+                    {solved.has(p.id) && (
+                      <span className="flex shrink-0 items-center gap-1.5 text-[13px] font-medium text-ok">
+                        <Check size={13} />
+                        Trouvé
+                      </span>
+                    )}
                   </button>
                 </li>
-              ))}
-            </ul>
-          ) : loading ? (
-            <p className="text-sm text-white/60">Analyse de vos parties…</p>
-          ) : (
-            <p className="text-sm text-white/60">
-              {total === 0
-                ? "Aucune partie terminée pour l'instant. Jouez contre l'IA ou dans l'entraîneur, puis revenez ici."
-                : "Aucune erreur nette dans vos dernières parties. Bravo !"}
-            </p>
-          )}
-          {error && <p className="mt-2 text-sm text-p1">{error}</p>}
-          {!authenticated && (
-            <p className="mt-2 text-xs text-white/50">
-              Sans compte, seules les parties jouées sur cet appareil sont utilisées.
-            </p>
-          )}
-        </Card>
-      </aside>
-    </div>
+              );
+            })}
+          </ul>
+        ) : loading ? (
+          <p className="mt-2.5 text-[15px] text-mut">Analyse de vos parties…</p>
+        ) : (
+          <p className="mt-2.5 text-[15px] leading-normal text-mut">
+            {total === 0
+              ? "Aucune partie terminée pour l’instant. Jouez contre l’IA ou avec l’entraîneur, puis revenez ici."
+              : "Aucune erreur nette dans vos dernières parties."}
+          </p>
+        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
+        {!authenticated && (
+          <p className="mt-3 text-sm text-dim">
+            Sans compte, seules les parties jouées sur cet appareil sont utilisées.
+          </p>
+        )}
+      </Section>
+    </>
   );
+
+  return <ToolLayout head={head} main={main} side={side} />;
 }

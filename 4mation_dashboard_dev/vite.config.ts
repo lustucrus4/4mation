@@ -30,13 +30,5 @@ export default defineConfig({
   build: {
     outDir: "../4mation_dashboard_deploy",
     emptyOutDir: true,
-    rollupOptions: {
-      input: {
-        // SPA React principale
-        main: fileURLToPath(new URL("./index.html", import.meta.url)),
-        // Page solveur héritée (préservée telle quelle)
-        solver: fileURLToPath(new URL("./solver.html", import.meta.url)),
-      },
-    },
   },
 });

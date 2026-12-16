@@ -57,7 +57,7 @@ const antiDiagonal: [number, number][] = Array.from(
 
 export const emptyBoardDiagram: LearnDiagram = {
   board: EMPTY,
-  caption: "Plateau vide — 7 lignes × 7 colonnes",
+  caption: "Plateau vide : 7 lignes, 7 colonnes",
 };
 
 export const firstMoveDiagram: LearnDiagram = {
@@ -102,7 +102,7 @@ export const winHorizontalDiagram: LearnDiagram = {
   ),
   highlights: lineHighlights(horizontalCells, "win"),
   winLine: [horizontalCells[0], horizontalCells[3]],
-  caption: "Horizontal — 4 pions sur la même ligne",
+  caption: "Horizontal : 4 cubes sur la même ligne",
 };
 
 export const winVerticalDiagram: LearnDiagram = {
@@ -112,7 +112,7 @@ export const winVerticalDiagram: LearnDiagram = {
   ),
   highlights: lineHighlights(verticalCells, "win"),
   winLine: [verticalCells[0], verticalCells[3]],
-  caption: "Vertical — 4 pions sur la même colonne",
+  caption: "Vertical : 4 cubes sur la même colonne",
 };
 
 export const winDiagonalDiagram: LearnDiagram = {
@@ -122,7 +122,7 @@ export const winDiagonalDiagram: LearnDiagram = {
   ),
   highlights: lineHighlights(diagonalCells, "win"),
   winLine: [diagonalCells[0], diagonalCells[3]],
-  caption: "Diagonale ↘ — la ligne descend vers la droite",
+  caption: "Diagonale qui descend vers la droite",
 };
 
 export const winAntiDiagonalDiagram: LearnDiagram = {
@@ -132,7 +132,7 @@ export const winAntiDiagonalDiagram: LearnDiagram = {
   ),
   highlights: lineHighlights(antiDiagonalCells, "win"),
   winLine: [antiDiagonalCells[0], antiDiagonalCells[3]],
-  caption: "Diagonale ↙ — la ligne descend vers la gauche",
+  caption: "Diagonale qui descend vers la gauche",
 };
 
 export const winLastMoveDiagram: LearnDiagram = {
@@ -147,7 +147,7 @@ export const winLastMoveDiagram: LearnDiagram = {
     "1,1": "last",
   },
   winLine: [diagonalCells[0], diagonalCells[3]],
-  caption: "Le dernier coup rouge (1,1) referme la diagonale : victoire immédiate",
+  caption: "Le dernier cube rose, en (2,2), referme la diagonale : victoire immédiate",
 };
 
 /* ------------------------------------------------------------------ */
@@ -162,7 +162,7 @@ export const turnOrderDiagram: LearnDiagram = {
   ]),
   highlights: { "2,3": "last" },
   labels: { "3,3": "1", "3,4": "2", "2,3": "3" },
-  caption: "① rouge au centre · ② bleu à droite · ③ rouge se connecte par le haut",
+  caption: "1 : Rose au centre. 2 : Bleu à droite. 3 : Rose se connecte par le haut",
 };
 
 /* ------------------------------------------------------------------ */
@@ -179,7 +179,7 @@ export const frontierDiagram: LearnDiagram = {
     "1,1": "invalid",
     "5,5": "invalid",
   },
-  caption: "Rouge joue (3,3) : bleu doit répondre sur une des 8 cases voisines (vert)",
+  caption: "Rose joue (4,4) : Bleu doit répondre sur une des 8 cases voisines, encadrées",
 };
 
 const frontierMidGameBoard = withPieces(EMPTY, [
@@ -195,7 +195,7 @@ export const frontierMidGameDiagram: LearnDiagram = {
     "3,2": "invalid",
     "0,0": "invalid",
   },
-  caption: "Seul le dernier coup compte : (3,2) touche un vieux pion rouge → refusée",
+  caption: "Seul le dernier coup compte : (4,3) touche un ancien cube rose, elle est refusée",
 };
 
 /**
@@ -223,7 +223,7 @@ export const rescueRuleDiagram: LearnDiagram = {
     "6,6": "invalid",
   },
   caption:
-    "Les 8 voisins du dernier coup bleu (3,3) sont occupés → règle de secours : rouge joue sur une case vide touchant un pion bleu",
+    "Les 8 voisins du dernier cube bleu (4,4) sont occupés. Règle de secours : Rose joue sur une case vide qui touche un cube bleu",
 };
 
 /** Un coin : la frontière n'offre que 3 cases, la mobilité s'effondre. */
@@ -257,7 +257,7 @@ export const threatOnFrontierDiagram: LearnDiagram = {
     "3,0": "invalid",
   },
   caption:
-    "Rouge vient de jouer (3,3). (3,4) est sur la frontière et complète le 4 → bleu doit bloquer là. (3,0) compléterait aussi, mais hors frontière",
+    "Rose vient de jouer (4,4). La case (4,5) est sur la frontière et complète l'alignement : Bleu doit bloquer là. (4,1) le compléterait aussi, mais elle est hors frontière",
 };
 
 /** Menace fantôme : la ligne existe, mais sa case de complétion est hors frontière. */
@@ -277,7 +277,7 @@ export const ghostThreatDiagram: LearnDiagram = {
     "3,4": "invalid",
   },
   caption:
-    "Trois rouges alignés, mais le dernier coup bleu (1,1) est loin : les deux cases de complétion sont hors frontière — menace fantôme",
+    "Trois cubes roses alignés, mais le dernier cube bleu (2,2) est loin : les deux cases qui complètent la ligne sont hors frontière. C'est une menace fantôme",
 };
 
 /** Deux lignes de 3 qui se croisent : quatre cases de complétion possibles. */
@@ -321,7 +321,7 @@ export const immediateWinDiagram: LearnDiagram = {
   },
   labels: { "5,5": "1" },
   caption:
-    "Priorité nº 1 : gagner tout de suite. Le dernier coup bleu (4,5) rend (5,5) jouable — et (5,5) termine l'alignement rouge",
+    "Priorité nº 1 : gagner tout de suite. Le dernier cube bleu (5,6) rend (6,6) jouable, et (6,6) termine l'alignement rose",
 };
 
 export const centerLinesDiagram: LearnDiagram = {
@@ -334,7 +334,7 @@ export const centerLinesDiagram: LearnDiagram = {
     "3,3": "win",
   },
   caption:
-    "Le pion central (3,3) appartient à 4 lignes de 7 cases : c'est la case la plus connectée du plateau",
+    "Le cube central (4,4) appartient à 4 lignes de 7 cases : c'est la case la plus connectée du plateau",
 };
 
 export const cornerLinesDiagram: LearnDiagram = {
@@ -367,7 +367,7 @@ export const centerHeatmapDiagram: LearnDiagram = {
   },
   highlights: { "3,3": "focus" },
   caption:
-    "Nombre d'alignements de 4 qui traversent chaque case : 16 au centre (3,3), 3 seulement dans un coin",
+    "Nombre d'alignements de 4 qui traversent chaque case : 16 au centre (4,4), 3 seulement dans un coin",
 };
 
 /* ------------------------------------------------------------------ */
@@ -440,7 +440,7 @@ export const shiftedOpeningDiagram: LearnDiagram = {
   },
   labels: { "3,3": "A", "2,2": "B" },
   caption:
-    "A (3,3) et B (2,2) sont deux ouvertures distinctes, pas une copie décalée : leurs continuations et leur valeur diffèrent",
+    "A (4,4) et B (3,3) sont deux ouvertures distinctes, pas une copie décalée : leurs continuations et leur valeur diffèrent",
 };
 
 /* ------------------------------------------------------------------ */
@@ -468,7 +468,7 @@ export const trainerLegendDiagram: LearnDiagram = {
   },
   labels: { "2,4": "62", "4,3": "41" },
   caption:
-    "Lecture du plateau : liseré accent = dernier coup · contour vert = coup jouable · ★ or = meilleur coup · nombre = % de victoire (exemple)",
+    "Point sombre : dernier cube posé. Case encadrée : coup jouable. Étoile verte : meilleur coup. Nombre : chances de victoire en % (exemple)",
 };
 
 /**
@@ -493,5 +493,5 @@ export const puzzleUniqueWinDiagram: LearnDiagram = {
   },
   labels: { "3,4": "1" },
   caption:
-    "Le dernier coup bleu (2,4) rend (3,4) jouable — et (3,4) referme l'alignement rouge : c'est le coup à trouver",
+    "Le dernier cube bleu (3,5) rend (4,5) jouable, et (4,5) referme l'alignement rose : c'est le coup à trouver",
 };

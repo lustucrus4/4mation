@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { WdlP1 } from "../../lib/gameApi";
 import { classificationColor, classificationLabel } from "../../lib/reviewLabels";
+import { H2, Tag } from "../ui/kit";
 
 /** Un point = la position après `move_index` coups, vue du joueur 1. */
 export interface EvalPoint {
@@ -30,7 +31,7 @@ interface EvalGraphProps {
 }
 
 const W = 600;
-const H = 160;
+const H = 120;
 const MARKED = new Set(["inaccuracy", "mistake", "blunder"]);
 
 function wdlOf(p: EvalPoint): WdlP1 {
@@ -96,9 +97,9 @@ function interpolate(xs: number[], ys: number[], x: number): number {
 const pct = (x: number) => Math.round(x * 100);
 
 /**
- * Chances au fil de la partie : trois bandes empilées (joueur 1 gagne / nul / joueur 2
- * gagne) aux couleurs de la barre, courbe du score attendu, segments prouvés soulignés en
- * vert, erreurs marquées d'un point, survol pour lire un coup, clic pour y aller.
+ * Chances au fil de la partie : trois bandes empilées (rose gagne / nul / bleu gagne) aux
+ * couleurs de la barre, segments prouvés soulignés en vert, erreurs marquées d'un point,
+ * trait blanc sur le coup affiché, survol pour lire un coup, clic pour y aller.
  */
 export default function EvalGraph({
   graph,
@@ -135,7 +136,7 @@ export default function EvalGraph({
     for (let i = 0; i < pts.length - 1; i++) {
       if (pts[i].exact && pts[i + 1].exact) proven.push([xs[i], xs[i + 1]]);
     }
-    return { xs, w, yScore, p1Area, drawArea, p2Area, scoreLine, proven };
+    return { xs, w, yTop, yScore, p1Area, drawArea, p2Area, scoreLine, proven };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pts, maxIdx]);
 
@@ -149,7 +150,6 @@ export default function EvalGraph({
   const shown = nearest(shownIdx);
   const sw = wdlOf(shown);
   const curX = xOf(Math.min(currentMove, maxIdx));
-  const curY = interpolate(geo.xs, geo.yScore, curX);
 
   const visibleMarks = marks.filter((m) => MARKED.has(m.classification) && m.move_index <= maxIdx);
 
@@ -159,22 +159,21 @@ export default function EvalGraph({
     return Math.round(ratio * maxIdx);
   };
 
+  const present = new Set(visibleMarks.map((m) => m.classification));
+  const hasProven = geo.proven.length > 0;
+
   return (
-    <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-white/60">
-        <span className="text-p1">{p1Label} gagne</span>
-        <span className="order-last w-full text-center sm:order-none sm:w-auto">
-          {hover != null ? "Coup" : "Position"} {shown.move_index} ·{" "}
-          <span className="text-p1">{pct(sw.p1)} %</span> ·{" "}
-          <span className="text-white/80">nul {pct(sw.draw)} %</span> ·{" "}
-          <span className="text-p2">{pct(sw.p2)} %</span>
-          {shown.exact ? <span className="text-exact"> · prouvé</span> : null}
-        </span>
-        <span className="text-p2">{p2Label} gagne</span>
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <H2>Chances au fil des coups</H2>
+        <p className="font-mono text-[13px] text-mut">
+          {hover != null ? "coup" : "position"} {shown.move_index} · {pct(sw.p1)} % · nul{" "}
+          {pct(sw.draw)} % · {pct(sw.p2)} %{shown.exact ? " · prouvé" : ""}
+        </p>
       </div>
 
       <div
-        className="relative h-32 w-full cursor-pointer select-none sm:h-40"
+        className="relative mt-2.5 h-[120px] w-full cursor-pointer select-none"
         role="img"
         aria-label="Courbe des chances de victoire, nul et défaite au fil des coups"
         onMouseMove={(e) => setHover(idxFromEvent(e))}
@@ -184,67 +183,48 @@ export default function EvalGraph({
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full overflow-hidden rounded-lg"
+          className="absolute inset-0 h-full w-full overflow-hidden rounded-md"
         >
-          <defs>
-            <linearGradient id="eg-p1" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ff4757" stopOpacity="0.95" />
-              <stop offset="1" stopColor="#c44569" stopOpacity="0.75" />
-            </linearGradient>
-            <linearGradient id="eg-p2" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#3742fa" stopOpacity="0.75" />
-              <stop offset="1" stopColor="#2f3542" stopOpacity="0.95" />
-            </linearGradient>
-          </defs>
-          <rect x="0" y="0" width={W} height={H} fill="rgba(255,255,255,0.03)" />
-          <path className="eg-anim" d={geo.p2Area} fill="url(#eg-p2)" />
-          <path className="eg-anim" d={geo.drawArea} fill="#57606f" fillOpacity="0.85" />
-          <path className="eg-anim" d={geo.p1Area} fill="url(#eg-p1)" />
-          <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="rgba(255,255,255,0.35)" strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />
-          <path
-            className="eg-anim"
-            d={geo.scoreLine}
-            fill="none"
-            stroke="#ffffff"
-            strokeWidth="2"
-            vectorEffect="non-scaling-stroke"
-            strokeLinejoin="round"
-          />
+          <rect x="0" y="0" width={W} height={H} fill="var(--color-neut)" />
+          <path className="eg-anim" d={geo.p2Area} fill="var(--color-bleu)" />
+          <path className="eg-anim" d={geo.drawArea} fill="var(--color-neut)" />
+          <path className="eg-anim" d={geo.p1Area} fill="var(--color-rose)" />
           {geo.proven.map(([a, b], i) => (
-            <line key={i} x1={a} x2={b} y1={H - 1.5} y2={H - 1.5} stroke="var(--color-exact)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+            <line key={i} x1={a} x2={b} y1={H - 2} y2={H - 2} stroke="var(--color-ok)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
           ))}
-          <line x1={curX} x2={curX} y1="0" y2={H} stroke="#ffd700" strokeOpacity="0.7" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          <line x1={curX} x2={curX} y1="0" y2={H} stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
           {hover != null && (
-            <line x1={xOf(shown.move_index)} x2={xOf(shown.move_index)} y1="0" y2={H} stroke="#fff" strokeOpacity="0.4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+            <line x1={xOf(shown.move_index)} x2={xOf(shown.move_index)} y1="0" y2={H} stroke="#fff" strokeOpacity="0.5" strokeWidth="1" vectorEffect="non-scaling-stroke" />
           )}
         </svg>
 
         {/* points en HTML : ronds quelle que soit la largeur */}
         {visibleMarks.map((m) => {
           const x = xOf(m.move_index);
-          const y = interpolate(geo.xs, geo.yScore, x);
+          const y = interpolate(geo.xs, geo.yTop, x);
           return (
             <span
               key={`m${m.move_index}`}
               title={`Coup ${m.move_index} : ${classificationLabel(m.classification)}`}
-              className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/60"
+              className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ground"
               style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, background: classificationColor(m.classification) }}
             />
           );
         })}
-        <span
-          className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-night bg-gold shadow-[0_0_8px_rgba(255,215,0,0.8)] transition-[left,top] duration-300"
-          style={{ left: `${(curX / W) * 100}%`, top: `${(curY / H) * 100}%` }}
-        />
       </div>
 
-      <div className="mt-1 flex justify-between text-[0.7rem] text-white/45">
-        <span>début</span>
-        <span>
-          <span className="mr-1 inline-block h-1 w-3 rounded bg-exact align-middle" /> prouvé ·{" "}
-          <span className="mr-1 inline-block h-0.5 w-3 bg-white align-middle" /> score attendu
-        </span>
-        <span>coup {maxIdx}</span>
+      <div className="mt-2 flex flex-wrap gap-x-[18px] gap-y-1.5">
+        <Tag color="var(--color-rose)">{p1Label}</Tag>
+        <Tag color="var(--color-dim)">Nul</Tag>
+        <Tag color="var(--color-bleu)">{p2Label}</Tag>
+        {(["inaccuracy", "mistake", "blunder"] as const)
+          .filter((c) => present.has(c))
+          .map((c) => (
+            <Tag key={c} color={classificationColor(c)}>
+              {classificationLabel(c)}
+            </Tag>
+          ))}
+        {hasProven && <Tag color="var(--color-ok)">Résultat prouvé</Tag>}
       </div>
     </div>
   );

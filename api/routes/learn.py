@@ -29,13 +29,13 @@ LESSONS = [
         "sections": [
             {
                 "heading": "Objectif",
-                "body": "Aligner 4 pions adjacents (horizontal, vertical ou diagonal) sur un plateau 7×7.",
+                "body": "Aligner 4 cubes adjacents (horizontal, vertical ou diagonal) sur un plateau 7×7.",
                 "diagram": diagrams.win_horizontal(),
             },
             {
                 "heading": "Frontière",
                 "body": "Après le premier coup, vous devez jouer sur une case adjacente au **dernier coup joué** "
-                "(8 directions). Si ces voisins sont tous occupés, les cases vides adjacentes à un pion "
+                "(8 directions). Si ces voisins sont tous occupés, les cases vides adjacentes à un cube "
                 "adverse deviennent jouables. Au premier coup, toute case est libre. "
                 "Si aucune case n'est jouable alors que le plateau n'est pas plein (cas très rare, "
                 "en toute fin de partie), la partie est **nulle**, comme le pat aux échecs.",
@@ -66,14 +66,14 @@ LESSONS = [
                 "heading": "Les 10 premiers coups, et pourquoi on ne les classe pas",
                 "body": "Sur les 49 cases, il n'y a que **10 premiers coups réellement différents** : les 39 "
                 "autres sont des rotations ou des symétries. Un seul est **démontré gagnant** : le centre "
-                "(3,3), qui mate de force en 28 demi-coups. Les neuf autres ne sont que des estimations, et "
+                "(4,4), qui mate de force en 28 demi-coups. Les neuf autres ne sont que des estimations, et "
                 "nos mesures ne permettent pas de les départager : deux passes de la même analyse donnent des "
                 "scores qui changent de signe sur la même ouverture. Aucun classement n'est donc publié.",
                 "diagram": diagrams.distinct_first_moves(),
             },
             {
                 "heading": "Ce que valent ces chiffres",
-                "body": "Le centre est une **preuve** : après (3,3), le second joueur perd quoi qu'il fasse. "
+                "body": "Le centre est une **preuve** : après (4,4), le second joueur perd quoi qu'il fasse. "
                 "Tout le reste est **estimé** par une recherche arrêtée par un budget de temps, et ces "
                 "estimations ne sont pas reproductibles. Retenez la hiérarchie de confiance : un verdict se "
                 "joue les yeux fermés, une estimation ne se joue que comme une indication.",
@@ -81,7 +81,7 @@ LESSONS = [
             },
             {
                 "heading": "Une case décalée n'est pas la même ouverture",
-                "body": "Attention à ne pas confondre **symétrie** et **translation**. (3,3) et (2,2) sont deux "
+                "body": "Attention à ne pas confondre **symétrie** et **translation**. (4,4) et (3,3) sont deux "
                 "ouvertures distinctes : le bord change toute la suite de la partie. Une ouverture décalée d'une "
                 "case vers le bord n'a ni les mêmes continuations ni la même valeur.",
                 "diagram": diagrams.shifted_opening(),
@@ -104,7 +104,7 @@ LESSONS = [
         "sections": [
             {
                 "heading": "Principe",
-                "body": "Contrairement à un jeu où l'on doit toucher n'importe quel pion existant, au 4mation "
+                "body": "Contrairement à un jeu où l'on doit toucher n'importe quel cube existant, au 4mation "
                 "seule compte la **dernière case jouée**. Vous devez poser sur l'un de ses 8 voisins immédiats.",
                 "diagram": diagrams.frontier_center(),
             },
@@ -116,14 +116,14 @@ LESSONS = [
             },
             {
                 "heading": "Exemple",
-                "body": "Si le bleu vient de jouer en (3,4), le rouge ne peut jouer que sur les cases qui "
-                "touchent (3,4). Une case qui touche seulement un pion rouge plus ancien reste interdite.",
+                "body": "Si le bleu vient de jouer en (4,5), le rose ne peut jouer que sur les cases qui "
+                "touchent (4,5). Une case qui touche seulement un cube rose plus ancien reste interdite.",
                 "diagram": diagrams.frontier_midgame(),
             },
             {
                 "heading": "Règle de secours",
                 "body": "Lorsque les 8 voisins du dernier coup sont tous occupés, les coups légaux sont "
-                "toutes les cases vides adjacentes à au moins un pion adverse. Ce cas est rare en milieu "
+                "toutes les cases vides adjacentes à au moins un cube adverse. Ce cas est rare en milieu "
                 "de partie mais important en finale.",
                 "diagram": diagrams.rescue_rule(),
             },
@@ -143,10 +143,10 @@ LESSONS = [
         "sections": [
             {
                 "heading": "Menace réelle, menace fantôme",
-                "body": "Une **menace** est une ligne de **3 pions alignés** dont la case de complétion est "
+                "body": "Une **menace** est une ligne de **3 cubes alignés** dont la case de complétion est "
                 "**jouable maintenant**, c'est-à-dire sur la frontière du dernier coup. C'est la définition "
                 "exacte utilisée par le moteur : il compte les cases de la frontière actuelle qui termineraient "
-                "la partie. Trois pions alignés dont la quatrième case n'est pas jouable ne sont **pas** une "
+                "la partie. Trois cubes alignés dont la quatrième case n'est pas jouable ne sont **pas** une "
                 "menace — au coup suivant elle peut avoir disparu.",
                 "diagram": diagrams.threat_on_frontier(),
             },
@@ -154,16 +154,16 @@ LESSONS = [
                 "heading": "Blocage obligatoire",
                 "body": "Si l'adversaire a une menace réelle, vous **devez** jouer sur la case qui complète son "
                 "alignement, et elle doit être jouable pour vous. Le moteur ne s'y trompe pas : une menace "
-                "immédiate vaut 60 points d'évaluation, tandis que trois pions alignés sans case de complétion "
+                "immédiate vaut 60 points d'évaluation, tandis que trois cubes alignés sans case de complétion "
                 "jouable n'en valent que 14. C'est le rapport qui commande tout le jeu tactique.",
                 "diagram": diagrams.block_required(),
             },
             {
                 "heading": "Exemple sur 7×7",
-                "body": "Rouge a trois pions en (3,2)-(3,3)-(3,4) et la case (3,5) est libre. La menace n'est "
-                "réelle que si (3,5) figure dans vos coups légaux : elle doit toucher le dernier coup joué. "
-                "Si (3,5) est hors frontière, vous jouez ailleurs en toute sécurité — et si vous jouez un coup "
-                "qui éloigne la frontière de (3,5), la menace est définitivement éteinte.",
+                "body": "Rose a trois cubes en (4,3)-(4,4)-(4,5) et la case (4,6) est libre. La menace n'est "
+                "réelle que si (4,6) figure dans vos coups légaux : elle doit toucher le dernier coup joué. "
+                "Si (4,6) est hors frontière, vous jouez ailleurs en toute sécurité — et si vous jouez un coup "
+                "qui éloigne la frontière de (4,6), la menace est définitivement éteinte.",
                 "diagram": diagrams.threat_345(),
             },
             {
@@ -193,17 +193,17 @@ LESSONS = [
             {
                 "heading": "Le point que tout le monde rate",
                 "body": "C'est la découverte la plus importante faite en construisant le moteur : **un alignement "
-                "de trois pions ne sert à rien si la case qui le complète n'est pas adjacente au dernier coup "
+                "de trois cubes ne sert à rien si la case qui le complète n'est pas adjacente au dernier coup "
                 "joué**. Le plateau est vivant, la frontière se déplace à chaque coup, et une menace qui n'est "
                 "pas jouable maintenant s'éteint presque toujours d'elle-même.",
                 "diagram": diagrams.ghost_threat(),
             },
             {
                 "heading": "Pourquoi",
-                "body": "Après chaque coup, on ne peut jouer que sur les 8 voisins du dernier pion posé. "
+                "body": "Après chaque coup, on ne peut jouer que sur les 8 voisins du dernier cube posé. "
                 "Donc pour compléter votre ligne au coup suivant, la case de complétion doit être voisine du "
-                "pion que **l'adversaire** va poser — et vous ne choisissez pas son coup. S'il joue à l'opposé, "
-                "votre case de complétion sort de la frontière et vos trois pions deviennent inertes.",
+                "cube que **l'adversaire** va poser — et vous ne choisissez pas son coup. S'il joue à l'opposé, "
+                "votre case de complétion sort de la frontière et vos trois cubes deviennent inertes.",
                 "diagram": diagrams.frontier_midgame(),
             },
             {
@@ -256,31 +256,31 @@ LESSONS = [
             },
             {
                 "heading": "Fenêtres polluées",
-                "body": "Si une fenêtre contient des pions des **deux** joueurs, elle est ignorée : les lignes "
+                "body": "Si une fenêtre contient des cubes des **deux** joueurs, elle est ignorée : les lignes "
                 "se bloquent mutuellement. Évitez de poser au milieu d'une ligne adverse ; préférez prolonger "
                 "vos propres fenêtres ou couper celles de l'adversaire tôt.",
                 "diagram": diagrams.polluted_window(),
             },
             {
                 "heading": "Exemple concret",
-                "body": "Rouge occupe (2,2) et (2,3) : la paire vaut 2 points par fenêtre. Si Bleu joue en (2,4), "
+                "body": "Rose occupe (3,3) et (3,4) : la paire vaut 2 points par fenêtre. Si Bleu joue en (3,5), "
                 "la fenêtre est polluée et ne compte plus pour personne — un bon blocage préventif, mais qui "
                 "coûte un tempo : le moteur ne le joue que si le gain de la pollution dépasse le coup perdu.",
                 "diagram": diagrams.polluted_window_vertical(),
             },
             {
                 "heading": "Centre et bords",
-                "body": "La valeur d'une case suit sa distance au centre : (3,3) vaut 6, une case du bord "
-                "milieu vaut 3, un coin vaut 0. Puisque la centralité est multipliée par 3, un pion central "
+                "body": "La valeur d'une case suit sa distance au centre : (4,4) vaut 6, une case du bord "
+                "milieu vaut 3, un coin vaut 0. Puisque la centralité est multipliée par 3, un cube central "
                 "rapporte 18 points — autant qu'un trois alignés complet. C'est mesurable, et cela explique "
                 "pourquoi le premier coup au centre est le meilleur du jeu.",
                 "diagram": diagrams.center_heatmap(),
             },
             {
                 "heading": "Lien avec les menaces",
-                "body": "Une fenêtre à 3 pions propres ne vaut 14 points que si la quatrième case n'est pas "
+                "body": "Une fenêtre à 3 cubes propres ne vaut 14 points que si la quatrième case n'est pas "
                 "jouable ; dès qu'elle l'est, la même ligne vaut 60. Tout l'enjeu du milieu de partie est "
-                "de faire coïncider vos trois pions avec la frontière du dernier coup — pour vous comme pour "
+                "de faire coïncider vos trois cubes avec la frontière du dernier coup — pour vous comme pour "
                 "l'adversaire.",
                 "diagram": diagrams.threat_345(),
             },
@@ -302,10 +302,10 @@ LESSONS = [
             },
             {
                 "heading": "Exemple classique",
-                "body": "Rouge avec deux lignes de 3 qui se croisent : horizontale (3,1)-(3,2)-(3,3) et "
-                "verticale (1,3)-(2,3)-(3,3), extrémités libres en (3,0), (3,4), (0,3) et (4,3). Encore "
+                "body": "Rose avec deux lignes de 3 qui se croisent : horizontale (4,2)-(4,3)-(4,4) et "
+                "verticale (2,4)-(3,4)-(4,4), extrémités libres en (4,1), (4,5), (1,4) et (5,4). Encore "
                 "faut-il que **deux** de ces extrémités soient jouables au même moment : c'est la frontière, "
-                "pas le dessin des pions, qui décide.",
+                "pas le dessin des cubes, qui décide.",
                 "diagram": diagrams.double_threat(),
             },
             {
@@ -318,8 +318,8 @@ LESSONS = [
             },
             {
                 "heading": "Créer la fourchette",
-                "body": "Cherchez les coups qui **augmentent deux fenêtres à la fois** (pion au carrefour de "
-                "lignes). Le centre (3,3) et ses voisins sont des cases pivot : un pion en (3,3) peut "
+                "body": "Cherchez les coups qui **augmentent deux fenêtres à la fois** (cube au carrefour de "
+                "lignes). Le centre (4,4) et ses voisins sont des cases pivot : un cube en (4,4) peut "
                 "participer à quatre directions différentes.",
                 "diagram": diagrams.center_lines(),
             },
@@ -341,7 +341,7 @@ LESSONS = [
         "sections": [
             {
                 "heading": "Répondre au premier coup",
-                "body": "Le deuxième coup est déjà contraint : il doit toucher le premier pion. Votre réponse "
+                "body": "Le deuxième coup est déjà contraint : il doit toucher le premier cube. Votre réponse "
                 "choisit donc la direction de la partie. Répondez en restant proche du centre quand c'est "
                 "possible, et évitez de pousser la partie vers un coin : la frontière s'y referme et vous "
                 "perdez des options avant même la première menace.",
@@ -357,14 +357,14 @@ LESSONS = [
             {
                 "heading": "Développement harmonieux",
                 "body": "Évitez les coups isolés sur le bord (rangée 0 ou 6) en début de partie : moins de "
-                "fenêtres, moins de menaces potentielles. Reliez vos pions pour former des structures "
+                "fenêtres, moins de menaces potentielles. Reliez vos cubes pour former des structures "
                 "qui peuvent évoluer vers 2 puis 3 alignés.",
                 "diagram": diagrams.corner_lines(),
             },
             {
                 "heading": "Ne pas offrir de tempo",
                 "body": "Un coup passif laisse l'adversaire imposer la frontière. Si vous devez répondre près "
-                "de son dernier pion, cherchez un coup qui **bloque** sa fenêtre en cours tout en "
+                "de son dernier cube, cherchez un coup qui **bloque** sa fenêtre en cours tout en "
                 "développant la vôtre — deux effets en un.",
                 "diagram": diagrams.block_required(),
             },
@@ -403,17 +403,17 @@ LESSONS = [
             {
                 "heading": "Enfermer la frontière",
                 "body": "Si les 8 voisins du dernier coup sont occupés, la règle de secours active : seules "
-                "les cases vides **adjacentes à un pion adverse** sont jouables. Vous pouvez guider la "
+                "les cases vides **adjacentes à un cube adverse** sont jouables. Vous pouvez guider la "
                 "partie vers cette configuration pour limiter drastiquement les réponses adverses — et donc "
                 "le nombre de menaces qu'il peut créer.",
                 "diagram": diagrams.rescue_rule(),
             },
             {
                 "heading": "Exemple sur 7×7",
-                "body": "Bleu vient de jouer en (3,4). Si les cases (2,3) à (4,5) autour sont déjà pleines, "
-                "le rouge ne pourra jouer que sur les cases vides touchant un pion bleu — souvent 1 ou 2 "
+                "body": "Bleu vient de jouer en (4,5). Si les cases (3,4) à (5,6) autour sont déjà pleines, "
+                "le rose ne pourra jouer que sur les cases vides touchant un cube bleu — souvent 1 ou 2 "
                 "choix au lieu de 8. Attention : cette configuration peut aussi **armer** l'adversaire, "
-                "puisque ses cases restantes touchent vos pions.",
+                "puisque ses cases restantes touchent vos cubes.",
                 "diagram": diagrams.corner_frontier(),
             },
             {
@@ -444,7 +444,7 @@ LESSONS = [
             {
                 "heading": "Frontière en finale",
                 "body": "La contrainte du dernier coup est maximale en finale : chaque coup réduit le plateau "
-                "et resserre la frontière. La règle de secours (jouer près d'un pion adverse) devient "
+                "et resserre la frontière. La règle de secours (jouer près d'un cube adverse) devient "
                 "fréquente — maîtrisez-la pour ne pas perdre sur une case illégale.",
                 "diagram": diagrams.rescue_rule(),
             },
@@ -481,7 +481,7 @@ LESSONS = [
         "sections": [
             {
                 "heading": "Mode apprentissage",
-                "body": "Dans l'**entraîneur** (mode apprentissage), vous jouez les rouges contre le **coach** "
+                "body": "Dans l'**entraîneur** (mode apprentissage), vous jouez les roses contre le **coach** "
                 "bleu. Après chaque coup, le moteur analyse la position et affiche des indices sur le plateau "
                 "— pas de surprise : c'est un outil pédagogique, pas une partie classée.",
                 "diagram": diagrams.trainer_legend(),
@@ -489,7 +489,7 @@ LESSONS = [
             {
                 "heading": "Pourcentages par case",
                 "body": "Chaque case **jouable** affiche un taux de victoire estimé si vous y jouez (du point "
-                "de vue des rouges). Vert = favorable, rouge = défavorable. Ces chiffres viennent du moteur "
+                "de vue des roses). Le meilleur coup est en vert avec une étoile, les autres pourcentages en blanc, et une défaite prouvée en rouge orangé. Ces chiffres viennent du moteur "
                 "d'analyse : c'est la lecture de son évaluation sur une échelle **calibrée sur les finales "
                 "exactes**, pas des simulations approximatives.",
                 "diagram": diagrams.percent_legend(),
@@ -503,7 +503,7 @@ LESSONS = [
             },
             {
                 "heading": "Barre de probabilité",
-                "body": "La barre en bas indique la probabilité de victoire globale des rouges dans la position "
+                "body": "La barre en bas indique la probabilité de victoire globale des roses dans la position "
                 "actuelle. Elle se met à jour après chaque coup. Un 50 % signifie position équilibrée ; "
                 "au-delà de 70 %, vous avez un avantage net. En dessous de 30 %, cherchez d'abord la défense.",
                 "diagram": diagrams.balanced_position(),

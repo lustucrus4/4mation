@@ -6,7 +6,7 @@ sinon à côté d'une pierre adverse) et de l'analyse (preuve de la tablebase, c
 - gagne tout de suite ;
 - bloque un alignement que l'adversaire allait compléter ;
 - crée une menace, ou une double menace (deux cases gagnantes à la fois) ;
-- ne laisse à l'adversaire que peu de cases (il doit jouer autour de votre pion) ;
+- ne laisse à l'adversaire que peu de cases (il doit jouer autour de votre cube) ;
 - victoire / nulle prouvée, avec le nombre de coups quand la preuve le donne ;
 - écart de chances avec le coup joué (cerveau).
 
@@ -110,7 +110,7 @@ def explain_best(board, player: int, last, move: Sequence[int],
     """Raisons pour lesquelles `move` est un bon coup (du plus fort au plus faible)."""
     f = facts(board, player, last, move)
     if f["wins"]:
-        return ["Aligne 4 pions : gagne tout de suite."]
+        return ["Aligne 4 cubes : gagne tout de suite."]
     out: List[str] = []
     if f["blocks"]:
         out.append("Bloque l'alignement que l'adversaire allait compléter ici.")
@@ -124,12 +124,12 @@ def explain_best(board, player: int, last, move: Sequence[int],
         t = f["my_threats"][0]
         if t not in f["replies"] and not f["opp_win_replies"]:
             out.append(f"Crée une menace en {cell(t)} que l'adversaire ne peut pas bloquer : "
-                       "il doit jouer autour de votre pion.")
+                       "il doit jouer autour de votre cube.")
         else:
             out.append(f"Crée une menace : vous gagnez ensuite en {cell(t)} si l'adversaire ne la bloque pas.")
     if not f["opp_blocked"] and len(f["replies"]) <= 3:
         cells = ", ".join(cell(m) for m in f["replies"])
-        out.append(f"L'adversaire doit jouer autour de votre pion : seulement {len(f['replies'])} "
+        out.append(f"L'adversaire doit jouer autour de votre cube : seulement {len(f['replies'])} "
                    f"case{'s' if len(f['replies']) > 1 else ''} ({cells}).")
     if f["opp_win_replies"]:
         out.append("Attention : l'adversaire peut quand même gagner en "

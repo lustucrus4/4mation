@@ -1,5 +1,5 @@
 {
-  "genere_le": "2026-09-29T21:26:24",
+  "genere_le": "2026-12-16T06:15:38",
   "sources": [
     "sonde profonde du 2026-09-24T23:22:22",
     "théorie du livre du 2026-09-25T08:34:46",
@@ -18,7 +18,7 @@
       "sections": [
         {
           "heading": "Le premier coup est le seul coup libre",
-          "body": "Sur un plateau vide, vous posez votre pion où vous voulez : c'est la seule fois de la partie. Ensuite, tout est contraint par la frontière du dernier coup joué. Le premier coup décide donc de la région où va se dérouler la partie.",
+          "body": "Sur un plateau vide, vous posez votre cube où vous voulez : c'est la seule fois de la partie. Ensuite, tout est contraint par la frontière du dernier coup joué. Le premier coup décide donc de la région où va se dérouler la partie.",
           "diagram": {
             "board": [
               [
@@ -141,7 +141,7 @@
         },
         {
           "heading": "Les 10 premiers coups, et pourquoi on ne les classe pas",
-          "body": "Sur les 49 cases du plateau vide, il n'existe que **10 premiers coups réellement différents** : les 39 autres sont des rotations ou des miroirs. Un seul est **démontré gagnant** ; les neuf autres ne sont pas départageables par nos mesures actuelles.\n\n| Premier coup | Nature | Profondeur atteinte | Meilleure réponse connue |\n| --- | --- | --- | --- |\n| (3,3) | **gagnant, démontré** | 28 | (3,2) |\n| (0,0) | estimé, non départagé | 26 | (1,1) |\n| (0,1) | estimé, non départagé | 24 | (1,2) |\n| (0,2) | estimé, non départagé | 25 | (1,3) |\n| (0,3) | estimé, non départagé | 26 | (1,3) |\n| (1,1) | estimé, non départagé | 25 | (1,2) |\n| (1,2) | estimé, non départagé | 24 | (2,3) |\n| (1,3) | estimé, non départagé | 25 | (2,3) |\n| (2,2) | estimé, non départagé | 26 | (3,3) |\n| (2,3) | estimé, non départagé | 27 | (3,3) |\n\n**« Nature » compte plus que n'importe quel chiffre.** Le centre est démontré : il gagne quoi que fasse l'adversaire. Les neuf autres coups sont seulement *estimés* par une recherche interrompue par son budget de temps.\n\n**Pourquoi il n'y a pas de classement ici.** Les mêmes positions ont été chiffrées deux fois avec des budgets différents, et les scores changent de sens.\nSur les 6 ouvertures mesurées deux fois, 4 varient de plus de 20 points ((0,0) : -5 puis 42 ; (0,1) : -13 puis 30 ; (0,3) : -39 puis 16). L'ordre du classement est rebattu. Publier un tableau de scores donnerait donc l'air d'un fait à ce qui n'est que le bruit d'une recherche arrêtée trop tôt.\n\nCe que cela change en pratique :\n\n- **Vous commencez** : jouez `(3,3)`. C'est le seul coup dont la victoire est démontrée (voir la leçon « Preuve »).\n- **Vous voulez varier** : les neuf autres coups sont jouables, aucun n'est démontré perdant, et nos mesures ne permettent pas de dire lequel est le meilleur. Choisissez-les pour la variété, pas pour un avantage chiffré.",
+          "body": "Sur les 49 cases du plateau vide, il n'existe que **10 premiers coups réellement différents** : les 39 autres sont des rotations ou des miroirs. Un seul est **démontré gagnant** ; les neuf autres ne sont pas départageables par nos mesures actuelles.\n\n| Premier coup | Nature | Profondeur atteinte | Meilleure réponse connue |\n| --- | --- | --- | --- |\n| (4,4) | **gagnant, démontré** | 28 | (4,3) |\n| (1,1) | estimé, non départagé | 26 | (2,2) |\n| (1,2) | estimé, non départagé | 24 | (2,3) |\n| (1,3) | estimé, non départagé | 25 | (2,4) |\n| (1,4) | estimé, non départagé | 26 | (2,4) |\n| (2,2) | estimé, non départagé | 25 | (2,3) |\n| (2,3) | estimé, non départagé | 24 | (3,4) |\n| (2,4) | estimé, non départagé | 25 | (3,4) |\n| (3,3) | estimé, non départagé | 26 | (4,4) |\n| (3,4) | estimé, non départagé | 27 | (4,4) |\n\n**« Nature » compte plus que n'importe quel chiffre.** Le centre est démontré : il gagne quoi que fasse l'adversaire. Les neuf autres coups sont seulement *estimés* par une recherche interrompue par son budget de temps.\n\n**Pourquoi il n'y a pas de classement ici.** Les mêmes positions ont été chiffrées deux fois avec des budgets différents, et les scores changent de sens.\nSur les 6 ouvertures mesurées deux fois, 4 varient de plus de 20 points ((1,1) : -5 puis 42 ; (1,2) : -13 puis 30 ; (1,4) : -39 puis 16). L'ordre du classement est rebattu. Publier un tableau de scores donnerait donc l'air d'un fait à ce qui n'est que le bruit d'une recherche arrêtée trop tôt.\n\nCe que cela change en pratique :\n\n- **Vous commencez** : jouez `(4,4)`. C'est le seul coup dont la victoire est démontrée (voir la leçon « Preuve »).\n- **Vous voulez varier** : les neuf autres coups sont jouables, aucun n'est démontré perdant, et nos mesures ne permettent pas de dire lequel est le meilleur. Choisissez-les pour la variété, pas pour un avantage chiffré.",
           "diagram": {
             "board": [
               [
@@ -237,7 +237,7 @@
         },
         {
           "heading": "Pourquoi le centre domine",
-          "body": "Un pion central participe à plus d'alignements de 4 que n'importe quel autre : jusqu'à 4 directions (horizontale, verticale, deux diagonales) et, dans chaque direction, plusieurs fenêtres de 4. Sur le bord, la moitié de ces fenêtres sortent du plateau. Le premier coup ne sert pas à menacer immédiatement, mais à s'installer là où le plus de menaces seront possibles.",
+          "body": "Un cube central participe à plus d'alignements de 4 que n'importe quel autre : jusqu'à 4 directions (horizontale, verticale, deux diagonales) et, dans chaque direction, plusieurs fenêtres de 4. Sur le bord, la moitié de ces fenêtres sortent du plateau. Le premier coup ne sert pas à menacer immédiatement, mais à s'installer là où le plus de menaces seront possibles.",
           "diagram": {
             "board": [
               [
@@ -304,7 +304,7 @@
                 0
               ]
             ],
-            "caption": "Nombre d'alignements de 4 qui traversent chaque case : 16 au centre (3,3), 3 seulement dans un coin.",
+            "caption": "Nombre d'alignements de 4 qui traversent chaque case : 16 au centre (4,4), 3 seulement dans un coin.",
             "highlights": {
               "3,3": "focus"
             },
@@ -363,7 +363,7 @@
         },
         {
           "heading": "Ce que ça change pour vous",
-          "body": "- Vous commencez : jouez (3,3), et c'est **démontré gagnant** — c'est la seule valeur ferme de cette leçon.\n- Vous êtes second : après (3,3) la position est perdue de force ; jouez la défense la plus tenace (voir la leçon « Preuve ») et attendez l'erreur, c'est votre seule ressource.",
+          "body": "- Vous commencez : jouez (4,4), et c'est **démontré gagnant** — c'est la seule valeur ferme de cette leçon.\n- Vous êtes second : après (4,4) la position est perdue de force ; jouez la défense la plus tenace (voir la leçon « Preuve ») et attendez l'erreur, c'est votre seule ressource.",
           "diagram": {
             "board": [
               [
@@ -430,7 +430,7 @@
                 0
               ]
             ],
-            "caption": "Le rouge ouvre au centre (3,3). Le bleu doit répondre sur l'une des 8 cases voisines (contour vert).",
+            "caption": "Le rose ouvre au centre (4,4). Le bleu doit répondre sur l'une des 8 cases voisines (case encadrée).",
             "highlights": {
               "2,2": "valid",
               "2,3": "valid",
@@ -515,7 +515,7 @@
                 0
               ]
             ],
-            "caption": "Le pion central (3,3) appartient à 4 lignes de 7 cases : c'est la case la plus connectée du plateau.",
+            "caption": "Le cube central (4,4) appartient à 4 lignes de 7 cases : c'est la case la plus connectée du plateau.",
             "highlights": {
               "3,0": "focus",
               "3,1": "focus",
@@ -552,7 +552,7 @@
       "sections": [
         {
           "heading": "La démonstration",
-          "body": "Le premier coup central **3,3** n'est pas seulement bon : il **gagne de force**. Le moteur le *démontre* — ce n'est pas une estimation — en 28 s de calcul à la profondeur 28, avec une table de transposition de 2 Go.\n\nVerdict : après ce coup, le second joueur est **perdant quoi qu'il fasse**, mat en 28 demi-coups (soit 29 demi-coups joués au total). Le gain ne repose sur **aucune faute** : à chaque tour de défense, *tous* ses coups perdent.\n\n**La ligne principale** (défense la plus tenace, attaque au plus court) :\n\n```\nX3,3 O3,2 X2,3 O1,3 X2,2 O1,1 X1,2 O2,1 X3,1 O4,2 X4,3 O5,3 X5,4 O4,5 X3,4 O2,4 X2,5 O1,6 X0,5 O1,5 X2,6 O3,6 X4,6 O5,6 X6,6 O5,5 X6,4 O6,5 X0,1\n```\n`Xn,m` = coup du premier joueur, `On,m` = coup du second, format `ligne,colonne`.\n\nSur les 14 tours de défense de cette ligne, 11 n'ont **qu'un seul** coup qui résiste le plus longtemps : la défense est presque entièrement forcée. Voilà pourquoi, en pratique, on perd cette ouverture contre un moteur exact même en jouant « bien ».\n\nVérification indépendante : la ligne a été rejouée avec le moteur de jeu du site, qui fait autorité sur les règles — **0 anomalie**, et le nombre de coups légaux du moteur coïncide avec celui des règles à chaque position.",
+          "body": "Le premier coup central **4,4** n'est pas seulement bon : il **gagne de force**. Le moteur le *démontre* — ce n'est pas une estimation — en 28 s de calcul à la profondeur 28, avec une table de transposition de 2 Go.\n\nVerdict : après ce coup, le second joueur est **perdant quoi qu'il fasse**, mat en 28 demi-coups (soit 29 demi-coups joués au total). Le gain ne repose sur **aucune faute** : à chaque tour de défense, *tous* ses coups perdent.\n\n**La ligne principale** (défense la plus tenace, attaque au plus court) :\n\n```\nX4,4 O4,3 X3,4 O2,4 X3,3 O2,2 X2,3 O3,2 X4,2 O5,3 X5,4 O6,4 X6,5 O5,6 X4,5 O3,5 X3,6 O2,7 X1,6 O2,6 X3,7 O4,7 X5,7 O6,7 X7,7 O6,6 X7,5 O7,6 X1,2\n```\n`Xn,m` = coup du premier joueur (rose), `On,m` = coup du second (bleu), format `ligne,colonne` (de 1 à 7).\n\nSur les 14 tours de défense de cette ligne, 11 n'ont **qu'un seul** coup qui résiste le plus longtemps : la défense est presque entièrement forcée. Voilà pourquoi, en pratique, on perd cette ouverture contre un moteur exact même en jouant « bien ».\n\nVérification indépendante : la ligne a été rejouée avec le moteur de jeu du site, qui fait autorité sur les règles — **0 anomalie**, et le nombre de coups légaux du moteur coïncide avec celui des règles à chaque position.",
           "diagram": {
             "board": [
               [
@@ -625,12 +625,12 @@
               "2,3": "win",
               "3,4": "win"
             },
-            "caption": "Position finale de la ligne prouvée : le premier joueur (croix) aligne 4 pions. Le cercle marque son dernier coup."
+            "caption": "Position finale de la ligne prouvée : le premier joueur (rose) aligne 4 cubes. Le point sombre marque son dernier coup."
           }
         },
         {
           "heading": "Ce que la preuve change",
-          "body": "Une estimation dit « ce coup est bon » ; une preuve dit « ce coup gagne, et voici comment, quoi que fasse l'adversaire ». La différence est capitale pour progresser : face à un adversaire exact, la première ouverture non centrale vous laisse l'initiative, l'ouverture centrale vous donne la partie.\n\nRetenez la *structure* : deux pions alignés au centre, puis un coup qui crée **deux** menaces à la fois. L'adversaire ne peut en bloquer qu'une ; la seconde conclut. C'est le même ressort dans toutes les finales gagnantes.",
+          "body": "Une estimation dit « ce coup est bon » ; une preuve dit « ce coup gagne, et voici comment, quoi que fasse l'adversaire ». La différence est capitale pour progresser : face à un adversaire exact, la première ouverture non centrale vous laisse l'initiative, l'ouverture centrale vous donne la partie.\n\nRetenez la *structure* : deux cubes alignés au centre, puis un coup qui crée **deux** menaces à la fois. L'adversaire ne peut en bloquer qu'une ; la seconde conclut. C'est le même ressort dans toutes les finales gagnantes.",
           "diagram": {
             "board": [
               [
@@ -697,7 +697,7 @@
                 0
               ]
             ],
-            "caption": "Le dernier coup bleu (4,4) rend (3,4) et (4,3) jouables au même tour : le rouge menace dans deux directions, le bleu ne peut en bloquer qu'une.",
+            "caption": "Le dernier coup bleu (5,5) rend (4,5) et (5,4) jouables au même tour : le rose menace dans deux directions, le bleu ne peut en bloquer qu'une.",
             "highlights": {
               "3,4": "focus",
               "3,5": "valid",
@@ -714,13 +714,13 @@
     },
     {
       "id": "schema-33",
-      "title": "Le schéma gagnant du centre ((3,3))",
+      "title": "Le schéma gagnant du centre (4,4)",
       "level": "avancé",
       "duration_min": 10,
       "sections": [
         {
           "heading": "Le gain ne dépend pas d'une faute",
-          "body": "Après le premier coup (3,3), l'attaque a joué **le meilleur coup du moteur à chaque tour**, tandis que la défense choisissait à chaque fois dans ses 3 meilleurs coups. Résultat : **12 victoire(s) du premier joueur sur 12 parties**, la plus courte en 7 demi-coups, la plus longue en 21.\n\nAutrement dit : le gain ne dépend pas d'une faute précise de la défense. Voici la ligne la plus directe, à rejouer sur le plateau.\n\n```\nX3,3 O4,2 X3,2 O2,3 X3,4 O2,4 X3,5\n```\n`Xn,m` = coup du premier joueur, `On,m` = coup du second, au format `ligne,colonne` (de 0 à 6).",
+          "body": "Après le premier coup (4,4), l'attaque a joué **le meilleur coup du moteur à chaque tour**, tandis que la défense choisissait à chaque fois dans ses 3 meilleurs coups. Résultat : **12 victoire(s) du premier joueur sur 12 parties**, la plus courte en 7 demi-coups, la plus longue en 21.\n\nAutrement dit : le gain ne dépend pas d'une faute précise de la défense. Voici la ligne la plus directe, à rejouer sur le plateau.\n\n```\nX4,4 O5,3 X4,3 O3,4 X4,5 O3,5 X4,6\n```\n`Xn,m` = coup du premier joueur (rose), `On,m` = coup du second (bleu), au format `ligne,colonne` (de 1 à 7).",
           "diagram": {
             "board": [
               [
@@ -793,12 +793,12 @@
               "3,4": "win",
               "3,5": "last"
             },
-            "caption": "Position finale : le premier joueur (croix) aligne 4 pions. Le cercle marque son dernier coup."
+            "caption": "Position finale : le premier joueur (rose) aligne 4 cubes. Le point sombre marque son dernier coup."
           }
         },
         {
           "heading": "Comment s'en servir en partie",
-          "body": "Ne cherchez pas à mémoriser la ligne : cherchez la *raison* des coups. Le premier joueur installe deux pions sur une même ligne, puis vise une case qui crée deux alignements à la fois. La défense ne peut bloquer qu'un côté, et le gain suit.",
+          "body": "Ne cherchez pas à mémoriser la ligne : cherchez la *raison* des coups. Le premier joueur installe deux cubes sur une même ligne, puis vise une case qui crée deux alignements à la fois. La défense ne peut bloquer qu'un côté, et le gain suit.",
           "diagram": {
             "board": [
               [
@@ -865,7 +865,7 @@
                 0
               ]
             ],
-            "caption": "Le dernier coup bleu (4,4) rend (3,4) et (4,3) jouables au même tour : le rouge menace dans deux directions, le bleu ne peut en bloquer qu'une.",
+            "caption": "Le dernier coup bleu (5,5) rend (4,5) et (5,4) jouables au même tour : le rose menace dans deux directions, le bleu ne peut en bloquer qu'une.",
             "highlights": {
               "3,4": "focus",
               "3,5": "valid",
@@ -882,13 +882,13 @@
     },
     {
       "id": "schema-00",
-      "title": "Le schéma gagnant du centre ((0,0))",
+      "title": "Le schéma gagnant du coin (1,1)",
       "level": "avancé",
       "duration_min": 10,
       "sections": [
         {
           "heading": "Le gain ne dépend pas d'une faute",
-          "body": "Après le premier coup (0,0), l'attaque a joué **le meilleur coup du moteur à chaque tour**, tandis que la défense choisissait à chaque fois dans ses 3 meilleurs coups. Résultat : **8 victoire(s) du premier joueur sur 8 parties**, la plus courte en 9 demi-coups, la plus longue en 29.\n\nAutrement dit : le gain ne dépend pas d'une faute précise de la défense. Voici la ligne la plus directe, à rejouer sur le plateau.\n\n```\nX0,0 O1,0 X2,1 O3,2 X2,3 O1,3 X2,2 O3,1 X2,0\n```\n`Xn,m` = coup du premier joueur, `On,m` = coup du second, au format `ligne,colonne` (de 0 à 6).",
+          "body": "Après le premier coup (1,1), l'attaque a joué **le meilleur coup du moteur à chaque tour**, tandis que la défense choisissait à chaque fois dans ses 3 meilleurs coups. Résultat : **8 victoire(s) du premier joueur sur 8 parties**, la plus courte en 9 demi-coups, la plus longue en 29.\n\nAutrement dit : le gain ne dépend pas d'une faute précise de la défense. Voici la ligne la plus directe, à rejouer sur le plateau.\n\n```\nX1,1 O2,1 X3,2 O4,3 X3,4 O2,4 X3,3 O4,2 X3,1\n```\n`Xn,m` = coup du premier joueur (rose), `On,m` = coup du second (bleu), au format `ligne,colonne` (de 1 à 7).",
           "diagram": {
             "board": [
               [
@@ -961,12 +961,12 @@
               "2,2": "win",
               "2,3": "win"
             },
-            "caption": "Position finale : le premier joueur (croix) aligne 4 pions. Le cercle marque son dernier coup."
+            "caption": "Position finale : le premier joueur (rose) aligne 4 cubes. Le point sombre marque son dernier coup."
           }
         },
         {
           "heading": "Comment s'en servir en partie",
-          "body": "Ne cherchez pas à mémoriser la ligne : cherchez la *raison* des coups. Le premier joueur installe deux pions sur une même ligne, puis vise une case qui crée deux alignements à la fois. La défense ne peut bloquer qu'un côté, et le gain suit.",
+          "body": "Ne cherchez pas à mémoriser la ligne : cherchez la *raison* des coups. Le premier joueur installe deux cubes sur une même ligne, puis vise une case qui crée deux alignements à la fois. La défense ne peut bloquer qu'un côté, et le gain suit.",
           "diagram": {
             "board": [
               [
@@ -1033,7 +1033,7 @@
                 0
               ]
             ],
-            "caption": "Le dernier coup bleu (4,4) rend (3,4) et (4,3) jouables au même tour : le rouge menace dans deux directions, le bleu ne peut en bloquer qu'une.",
+            "caption": "Le dernier coup bleu (5,5) rend (4,5) et (5,4) jouables au même tour : le rose menace dans deux directions, le bleu ne peut en bloquer qu'une.",
             "highlights": {
               "3,4": "focus",
               "3,5": "valid",
@@ -1199,7 +1199,7 @@
                 0
               ]
             ],
-            "caption": "Le dernier coup bleu (2,4) rend (3,4) jouable — et (3,4) referme l'alignement rouge : c'est le coup à trouver.",
+            "caption": "Le dernier coup bleu (3,5) rend (4,5) jouable — et (4,5) referme l'alignement rose : c'est le coup à trouver.",
             "highlights": {
               "1,3": "valid",
               "1,4": "valid",

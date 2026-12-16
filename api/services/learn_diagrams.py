@@ -10,7 +10,7 @@ corrigé d'un côté doit l'être de l'autre. Chaque schéma est produit par une
 (un dict neuf à chaque appel) pour qu'aucune leçon ne puisse muter le schéma d'une
 autre. `script/test_lessons.py` relit chaque schéma embarqué avec `validate_diagram`.
 
-Repères : indices `row, col` de 0 à 6, `1` = rouge (premier joueur), `2` = bleu,
+Repères : indices `row, col` de 0 à 6 dans le code (affichés de 1 à 7), `1` = rose (premier joueur), `2` = bleu,
 `0` = case vide ; `valid` = case jouable, `invalid` = case refusée, `focus` = case clé,
 `last` = dernier coup, `best` = meilleur coup suggéré.
 """
@@ -91,7 +91,7 @@ _ANTI_DIAGONAL: List[Cell] = [(1, 5), (2, 4), (3, 3), (4, 2)]
 
 def win_horizontal() -> Dict[str, Any]:
     return build_diagram(
-        caption="Quatre pions rouges sur la même ligne : le rouge gagne.",
+        caption="Quatre cubes roses sur la même ligne : le rose gagne.",
         pieces=[(row, col, 1) for row, col in _HORIZONTAL],
         highlights=line(_HORIZONTAL, "win"),
         win_line=[_HORIZONTAL[0], _HORIZONTAL[-1]],
@@ -100,7 +100,7 @@ def win_horizontal() -> Dict[str, Any]:
 
 def win_vertical() -> Dict[str, Any]:
     return build_diagram(
-        caption="Quatre pions bleus sur la même colonne : le bleu gagne.",
+        caption="Quatre cubes bleus sur la même colonne : le bleu gagne.",
         pieces=[(row, col, 2) for row, col in _VERTICAL],
         highlights=line(_VERTICAL, "win"),
         win_line=[_VERTICAL[0], _VERTICAL[-1]],
@@ -109,7 +109,7 @@ def win_vertical() -> Dict[str, Any]:
 
 def win_diagonal() -> Dict[str, Any]:
     return build_diagram(
-        caption="Diagonale descendante : quatre rouges de (1,1) à (4,4).",
+        caption="Diagonale descendante : quatre roses de (2,2) à (5,5).",
         pieces=[(row, col, 1) for row, col in _DIAGONAL],
         highlights=line(_DIAGONAL, "win"),
         win_line=[_DIAGONAL[0], _DIAGONAL[-1]],
@@ -118,7 +118,7 @@ def win_diagonal() -> Dict[str, Any]:
 
 def win_anti_diagonal() -> Dict[str, Any]:
     return build_diagram(
-        caption="Anti-diagonale : quatre bleus de (1,5) à (4,2).",
+        caption="Anti-diagonale : quatre bleus de (2,6) à (5,3).",
         pieces=[(row, col, 2) for row, col in _ANTI_DIAGONAL],
         highlights=line(_ANTI_DIAGONAL, "win"),
         win_line=[_ANTI_DIAGONAL[0], _ANTI_DIAGONAL[-1]],
@@ -143,8 +143,8 @@ def frontier_center() -> Dict[str, Any]:
         last=(3, 3),
         player=2,
         caption=(
-            "Le rouge ouvre au centre (3,3). Le bleu doit répondre sur l'une des 8 cases "
-            "voisines (contour vert)."
+            "Le rose ouvre au centre (4,4). Le bleu doit répondre sur l'une des 8 cases "
+            "voisines (case encadrée)."
         ),
         extra={"1,1": "invalid", "5,5": "invalid"},
     )
@@ -156,7 +156,7 @@ def frontier_midgame() -> Dict[str, Any]:
         last=(3, 4),
         player=1,
         caption=(
-            "Seul le dernier coup compte : (3,2) touche un vieux pion rouge, mais pas le "
+            "Seul le dernier coup compte : (4,3) touche un vieux cube rose, mais pas le "
             "dernier coup → case refusée."
         ),
         extra={"3,2": "invalid", "0,0": "invalid"},
@@ -180,8 +180,8 @@ def rescue_rule() -> Dict[str, Any]:
         last=(3, 3),
         player=1,
         caption=(
-            "Les 8 voisins du dernier coup bleu (3,3) sont occupés → règle de secours : le "
-            "rouge peut jouer toute case vide touchant un pion bleu."
+            "Les 8 voisins du dernier coup bleu (4,4) sont occupés → règle de secours : le "
+            "rose peut jouer toute case vide touchant un cube bleu."
         ),
         extra={"0,0": "invalid", "6,6": "invalid"},
     )
@@ -217,7 +217,7 @@ def polluted_window() -> Dict[str, Any]:
     """Fenêtre horizontale contenant les deux couleurs : elle ne compte pour personne."""
     return build_diagram(
         caption=(
-            "Fenêtre (2,1)-(2,4) : elle contient du rouge ET du bleu, donc elle est ignorée. "
+            "Fenêtre (3,2)-(3,5) : elle contient du rose ET du bleu, donc elle est ignorée. "
             "Poser au milieu d'une ligne adverse la neutralise."
         ),
         pieces=[(2, 2, 1), (2, 3, 1), (2, 4, 2)],
@@ -229,7 +229,7 @@ def polluted_window_vertical() -> Dict[str, Any]:
     """Même idée à la verticale, pour ne pas réduire la règle à l'horizontale."""
     return build_diagram(
         caption=(
-            "Fenêtre verticale (1,3)-(4,3) : les deux couleurs y cohabitent, la ligne est "
+            "Fenêtre verticale (2,4)-(5,4) : les deux couleurs y cohabitent, la ligne est "
             "morte dans les deux sens."
         ),
         pieces=[(1, 3, 1), (2, 3, 1), (3, 3, 2)],
@@ -250,8 +250,8 @@ def threat_on_frontier() -> Dict[str, Any]:
         last=(3, 3),
         player=2,
         caption=(
-            "Le rouge vient de jouer (3,3) : (3,4) est sur la frontière et complète le 4 → "
-            "le bleu doit bloquer là. (3,0) compléterait aussi, mais hors frontière."
+            "Le rose vient de jouer (4,4) : (4,5) est sur la frontière et complète le 4 → "
+            "le bleu doit bloquer là. (4,1) compléterait aussi, mais hors frontière."
         ),
         extra={"3,4": "focus", "3,0": "invalid"},
     )
@@ -263,7 +263,7 @@ def ghost_threat() -> Dict[str, Any]:
         last=(1, 1),
         player=1,
         caption=(
-            "Trois rouges alignés, mais le dernier coup bleu (1,1) est loin : les deux cases "
+            "Trois roses alignés, mais le dernier coup bleu (2,2) est loin : les deux cases "
             "de complétion sortent de la frontière — menace fantôme."
         ),
         extra={"3,0": "invalid", "3,4": "invalid"},
@@ -277,8 +277,8 @@ def ghost_threat_diagonal() -> Dict[str, Any]:
         last=(0, 0),
         player=1,
         caption=(
-            "Trois rouges en diagonale (1,1)-(3,3), mais le dernier coup bleu (0,0) est à "
-            "l'autre bout : (4,4) n'est pas jouable, la diagonale ne menace rien."
+            "Trois roses en diagonale (2,2)-(4,4), mais le dernier coup bleu (1,1) est à "
+            "l'autre bout : (5,5) n'est pas jouable, la diagonale ne menace rien."
         ),
         extra={"4,4": "invalid"},
     )
@@ -304,7 +304,7 @@ def double_threat_playable() -> Dict[str, Any]:
         last=(4, 4),
         player=1,
         caption=(
-            "Le dernier coup bleu (4,4) rend (3,4) et (4,3) jouables au même tour : le rouge "
+            "Le dernier coup bleu (5,5) rend (4,5) et (5,4) jouables au même tour : le rose "
             "menace dans deux directions, le bleu ne peut en bloquer qu'une."
         ),
         extra={"3,4": "focus", "4,3": "focus"},
@@ -318,22 +318,22 @@ def block_required() -> Dict[str, Any]:
         last=(3, 3),
         player=2,
         caption=(
-            "Le rouge menace (3,4). Le bleu n'a qu'un coup qui l'empêche de gagner tout de "
-            "suite : occuper (3,4) — joué ici d'un ★."
+            "Le rose menace (4,5). Le bleu n'a qu'un coup qui l'empêche de gagner tout de "
+            "suite : occuper (4,5) — joué ici d'un ★."
         ),
         extra={"3,4": "best", "3,0": "invalid"},
     )
 
 
 def threat_345() -> Dict[str, Any]:
-    """Le rouge complète (3,2)-(3,5) après le coup bleu (2,4) : gain immédiat."""
+    """Le rose complète (4,3)-(4,6) après le coup bleu (3,5) : gain immédiat."""
     return frontier(
         pieces=[(3, 2, 1), (3, 3, 1), (3, 4, 1), (2, 4, 2)],
         last=(2, 4),
         player=1,
         caption=(
-            "Le bleu vient de jouer (2,4) : (3,5) est jouable et termine l'alignement rouge "
-            "(3,2)-(3,5). Si (3,5) était sortie de la frontière, la menace serait éteinte."
+            "Le bleu vient de jouer (3,5) : (4,6) est jouable et termine l'alignement rose "
+            "(4,3)-(4,6). Si (4,6) était sortie de la frontière, la menace serait éteinte."
         ),
         extra={"3,5": "best"},
         labels={"3,5": "1"},
@@ -362,8 +362,8 @@ def percent_legend() -> Dict[str, Any]:
         last=(4, 4),
         player=1,
         caption=(
-            "Chaque case jouable porte un taux de victoire estimé, du point de vue du rouge : "
-            "vert = favorable, rouge = défavorable. Les nombres ici sont des exemples."
+            "Chaque case jouable porte un taux de victoire estimé, du point de vue du rose : "
+            "Le meilleur coup est en vert avec une étoile, les autres pourcentages en blanc, et une défaite prouvée en rouge orangé. Les nombres ici sont des exemples."
         ),
         extra={"3,4": "best"},
         labels={"3,4": "71", "4,3": "52", "2,3": "38", "5,5": "24"},
@@ -388,8 +388,8 @@ def immediate_win() -> Dict[str, Any]:
         last=(4, 5),
         player=1,
         caption=(
-            "Priorité nº 1 : gagner tout de suite. Le dernier coup bleu (4,5) rend (5,5) "
-            "jouable — et (5,5) termine l'alignement rouge."
+            "Priorité nº 1 : gagner tout de suite. Le dernier coup bleu (5,6) rend (6,6) "
+            "jouable — et (6,6) termine l'alignement rose."
         ),
         extra={"5,5": "best"},
         labels={"5,5": "1"},
@@ -404,7 +404,7 @@ def immediate_win() -> Dict[str, Any]:
 def center_lines() -> Dict[str, Any]:
     return build_diagram(
         caption=(
-            "Le pion central (3,3) appartient à 4 lignes de 7 cases : c'est la case la plus "
+            "Le cube central (4,4) appartient à 4 lignes de 7 cases : c'est la case la plus "
             "connectée du plateau."
         ),
         pieces=[(3, 3, 1)],
@@ -447,7 +447,7 @@ _CENTER_HEATMAP: Dict[str, str] = {
 def center_heatmap() -> Dict[str, Any]:
     return build_diagram(
         caption=(
-            "Nombre d'alignements de 4 qui traversent chaque case : 16 au centre (3,3), "
+            "Nombre d'alignements de 4 qui traversent chaque case : 16 au centre (4,4), "
             "3 seulement dans un coin."
         ),
         highlights={"3,3": "focus"},
@@ -504,7 +504,7 @@ def distinct_first_moves() -> Dict[str, Any]:
 def shifted_opening() -> Dict[str, Any]:
     return build_diagram(
         caption=(
-            "(3,3) et (2,2) sont deux ouvertures distinctes, pas une copie décalée : leurs "
+            "(4,4) et (3,3) sont deux ouvertures distinctes, pas une copie décalée : leurs "
             "continuations et leur valeur diffèrent."
         ),
         highlights={"3,3": "focus", "2,2": "focus"},
@@ -524,7 +524,7 @@ def trainer_legend() -> Dict[str, Any]:
         last=(3, 4),
         player=1,
         caption=(
-            "Lecture du plateau : liseré accent = dernier coup · contour vert = coup jouable "
+            "Lecture du plateau : liseré accent = dernier coup · case encadrée = coup jouable "
             "· ★ or = meilleur coup · nombre = % de victoire (valeurs d'exemple)."
         ),
         extra={"2,4": "best"},
@@ -538,8 +538,8 @@ def puzzle_unique_win() -> Dict[str, Any]:
         last=(2, 4),
         player=1,
         caption=(
-            "Le dernier coup bleu (2,4) rend (3,4) jouable — et (3,4) referme l'alignement "
-            "rouge : c'est le coup à trouver."
+            "Le dernier coup bleu (3,5) rend (4,5) jouable — et (4,5) referme l'alignement "
+            "rose : c'est le coup à trouver."
         ),
         extra={"3,4": "best"},
         labels={"3,4": "1"},

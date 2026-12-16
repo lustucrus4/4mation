@@ -1,7 +1,7 @@
 """Fabrique les leçons du site à partir des sorties du solveur.
 
 Les leçons de la section « Apprendre » étaient écrites à la main : leurs chiffres
-vieillissaient à chaque progrès du moteur (`(3,3) +29` datait d'une recherche de
+vieillissaient à chaque progrès du moteur (`(4,4) +29` datait d'une recherche de
 profondeur 14). Ce script relit les artefacts produits par les outils de résolution —
 sonde profonde, vérification des schémas, motifs de finales — et écrit un fichier de
 leçons que l'API sert en remplacement.
@@ -71,7 +71,16 @@ def move_txt(move: Any) -> str:
         return "—"
     if isinstance(move, dict):
         move = (move.get("row"), move.get("col"))
-    return f"({int(move[0])},{int(move[1])})"
+    return f"({int(move[0]) + 1},{int(move[1]) + 1})"
+
+
+def _schema_place(opening: Any) -> str:
+    """« du centre » pour (3,3) en indices (affiché (4,4)), sinon « du coin » / « de l'ouverture »."""
+    if opening and tuple(int(v) for v in opening) == CENTRE:
+        return "du centre"
+    if opening and all(int(v) in (0, 6) for v in opening):
+        return "du coin"
+    return "de l'ouverture"
 
 
 def line_txt(moves: List[Dict[str, Any]]) -> str:
@@ -79,14 +88,14 @@ def line_txt(moves: List[Dict[str, Any]]) -> str:
     for entry in moves:
         side = "X" if int(entry["player"]) == 1 else "O"
         row, col = entry["move"]
-        parts.append(f"{side}{row},{col}")
+        parts.append(f"{side}{int(row) + 1},{int(col) + 1}")
     return " ".join(parts)
 
 
 def board_block(board: List[List[int]], last: Optional[Any] = None) -> str:
     symbols = {0: ".", 1: "X", 2: "O"}
     last_cell = tuple(int(v) for v in last) if last else None
-    lines = ["```", "      c0   c1   c2   c3   c4   c5   c6"]
+    lines = ["```", "      c1   c2   c3   c4   c5   c6   c7"]
     for row in range(len(board)):
         cells = []
         for col in range(len(board[row])):
@@ -94,7 +103,7 @@ def board_block(board: List[List[int]], last: Optional[Any] = None) -> str:
             if last_cell == (row, col):
                 label += "#"
             cells.append(f"{label:<4}")
-        lines.append(f"  r{row}  " + "".join(cells))
+        lines.append(f"  r{row + 1}  " + "".join(cells))
     lines.append("```")
     return "\n".join(lines)
 
@@ -194,7 +203,7 @@ def opening_section(
         "",
         "Ce que cela change en pratique :",
         "",
-        "- **Vous commencez** : jouez `(3,3)`. C'est le seul coup dont la victoire est "
+        "- **Vous commencez** : jouez `(4,4)`. C'est le seul coup dont la victoire est "
         "démontrée (voir la leçon « Preuve »).",
         "- **Vous voulez varier** : les neuf autres coups sont jouables, aucun n'est "
         "démontré perdant, et nos mesures ne permettent pas de dire lequel est le "
@@ -204,7 +213,7 @@ def opening_section(
 
 
 def board_from_moves(moves: List[Dict[str, Any]]) -> List[List[int]]:
-    """Plateau après la ligne jouée (les pions ne bougent jamais)."""
+    """Plateau après la ligne jouée (les cubes ne bougent jamais)."""
     board = [[0] * 7 for _ in range(7)]
     for entry in moves:
         row, col = entry["move"]
@@ -213,7 +222,7 @@ def board_from_moves(moves: List[Dict[str, Any]]) -> List[List[int]]:
 
 
 def winning_cells(board: List[List[int]], player: int) -> List[str]:
-    """Cases de l'alignement gagnant, sous la forme « ligne,colonne »."""
+    """Cases de l'alignement gagnant, clés de diagramme « ligne,colonne » (indices 0 à 6)."""
     for row in range(7):
         for col in range(7):
             for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
@@ -296,14 +305,14 @@ def schema_section(payload: Optional[Dict[str, Any]]) -> tuple[str, Optional[Dic
             "```",
             line_txt(shortest["moves"]),
             "```",
-            "`Xn,m` = coup du premier joueur, `On,m` = coup du second, au format "
-            "`ligne,colonne` (de 0 à 6).",
+            "`Xn,m` = coup du premier joueur (rose), `On,m` = coup du second (bleu), au format "
+            "`ligne,colonne` (de 1 à 7).",
         ]
     )
     diagram = final_diagram(
         shortest["moves"],
-        f"Position finale : le premier joueur (croix) aligne 4 pions. "
-        f"Le cercle marque son dernier coup.",
+        f"Position finale : le premier joueur (rose) aligne 4 cubes. "
+        f"Le point sombre marque son dernier coup.",
     )
     return body, diagram
 
@@ -375,7 +384,7 @@ def proof_section(payload: Optional[Dict[str, Any]]) -> tuple[str, Optional[Dict
     mate = root.get("mate_in") if root else None
     moves = [{"move": p["move"], "player": p["player"]} for p in plies]
     line = " ".join(
-        f"{'X' if p['player'] == 1 else 'O'}{p['move'][0]},{p['move'][1]}" for p in plies
+        f"{'X' if p['player'] == 1 else 'O'}{p['move'][0] + 1},{p['move'][1] + 1}" for p in plies
     )
     resistant = [
         (p.get("resistance") or {}).get("same") for p in plies[1:] if p["player"] == 2
@@ -384,7 +393,7 @@ def proof_section(payload: Optional[Dict[str, Any]]) -> tuple[str, Optional[Dict
 
     body = "\n".join(
         [
-            f"Le premier coup central **{opening[0]},{opening[1]}** n'est pas seulement bon : "
+            f"Le premier coup central **{opening[0] + 1},{opening[1] + 1}** n'est pas seulement bon : "
             f"il **gagne de force**. Le moteur le *démontre* — ce n'est pas une estimation — "
             f"en {root.get('elapsed_ms', 0) / 1000:.0f} s de calcul à la profondeur "
             f"{root.get('depth')}, avec une table de transposition de 2 Go.",
@@ -398,7 +407,7 @@ def proof_section(payload: Optional[Dict[str, Any]]) -> tuple[str, Optional[Dict
             "```",
             line,
             "```",
-            "`Xn,m` = coup du premier joueur, `On,m` = coup du second, format `ligne,colonne`.",
+            "`Xn,m` = coup du premier joueur (rose), `On,m` = coup du second (bleu), format `ligne,colonne` (de 1 à 7).",
             "",
             f"Sur les {len(resistant)} tours de défense de cette ligne, {forced} n'ont "
             "**qu'un seul** coup qui résiste le plus longtemps : la défense est presque "
@@ -412,8 +421,8 @@ def proof_section(payload: Optional[Dict[str, Any]]) -> tuple[str, Optional[Dict
     )
     diagram = final_diagram(
         moves,
-        "Position finale de la ligne prouvée : le premier joueur (croix) aligne 4 pions. "
-        "Le cercle marque son dernier coup.",
+        "Position finale de la ligne prouvée : le premier joueur (rose) aligne 4 cubes. "
+        "Le point sombre marque son dernier coup.",
     )
     return body, diagram
 
@@ -530,7 +539,7 @@ def build(probe: Optional[Dict[str, Any]], theory: Optional[Dict[str, Any]],
                 {
                     "heading": "Le premier coup est le seul coup libre",
                     "body": (
-                        "Sur un plateau vide, vous posez votre pion où vous voulez : c'est la "
+                        "Sur un plateau vide, vous posez votre cube où vous voulez : c'est la "
                         "seule fois de la partie. Ensuite, tout est contraint par la frontière "
                         "du dernier coup joué. Le premier coup décide donc de la région où va "
                         "se dérouler la partie."
@@ -545,7 +554,7 @@ def build(probe: Optional[Dict[str, Any]], theory: Optional[Dict[str, Any]],
                 {
                     "heading": "Pourquoi le centre domine",
                     "body": (
-                        "Un pion central participe à plus d'alignements de 4 que n'importe quel "
+                        "Un cube central participe à plus d'alignements de 4 que n'importe quel "
                         "autre : jusqu'à 4 directions (horizontale, verticale, deux diagonales) "
                         "et, dans chaque direction, plusieurs fenêtres de 4. Sur le bord, la "
                         "moitié de ces fenêtres sortent du plateau. Le premier coup ne sert pas "
@@ -557,9 +566,9 @@ def build(probe: Optional[Dict[str, Any]], theory: Optional[Dict[str, Any]],
                 {
                     "heading": "Ce que ça change pour vous",
                     "body": (
-                        "- Vous commencez : jouez (3,3), et c'est **démontré gagnant** — c'est "
+                        "- Vous commencez : jouez (4,4), et c'est **démontré gagnant** — c'est "
                         "la seule valeur ferme de cette leçon.\n"
-                        "- Vous êtes second : après (3,3) la position est perdue de force ; "
+                        "- Vous êtes second : après (4,4) la position est perdue de force ; "
                         "jouez la défense la plus tenace (voir la leçon « Preuve ») et attendez "
                         "l'erreur, c'est votre seule ressource."
                     ),
@@ -603,7 +612,7 @@ def build(probe: Optional[Dict[str, Any]], theory: Optional[Dict[str, Any]],
                             "est capitale pour progresser : face à un adversaire exact, la première "
                             "ouverture non centrale vous laisse l'initiative, l'ouverture centrale "
                             "vous donne la partie.",
-                            "Retenez la *structure* : deux pions alignés au centre, puis un coup qui "
+                            "Retenez la *structure* : deux cubes alignés au centre, puis un coup qui "
                             "crée **deux** menaces à la fois. L'adversaire ne peut en bloquer qu'une ; "
                             "la seconde conclut. C'est le même ressort dans toutes les finales gagnantes.",
                         ]
@@ -624,7 +633,7 @@ def build(probe: Optional[Dict[str, Any]], theory: Optional[Dict[str, Any]],
         lessons.append(
             {
                 "id": f"schema-{key}",
-                "title": f"Le schéma gagnant du centre ({move_txt(payload.get('opening'))})",
+                "title": f"Le schéma gagnant {_schema_place(payload.get('opening'))} {move_txt(payload.get('opening'))}",
                 "level": "avancé",
                 "duration_min": 10,
                 "sections": [
@@ -633,7 +642,7 @@ def build(probe: Optional[Dict[str, Any]], theory: Optional[Dict[str, Any]],
                         "heading": "Comment s'en servir en partie",
                         "body": (
                             "Ne cherchez pas à mémoriser la ligne : cherchez la *raison* des "
-                            "coups. Le premier joueur installe deux pions sur une même ligne, "
+                            "coups. Le premier joueur installe deux cubes sur une même ligne, "
                             "puis vise une case qui crée deux alignements à la fois. La défense "
                             "ne peut bloquer qu'un côté, et le gain suit."
                         ),

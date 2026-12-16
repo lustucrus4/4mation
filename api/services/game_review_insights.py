@@ -183,7 +183,7 @@ def describe_key_moment(move: Dict[str, Any], loss: float) -> Dict[str, Any]:
     nature_txt = {"proven": "prouvée", "estimated": "estimée"}.get(nature, "non analysée")
     best = move.get("best_move")
     if isinstance(best, (list, tuple)) and len(best) == 2:
-        best_txt = f"meilleur coup conseillé ({int(best[0])},{int(best[1])})"
+        best_txt = f"meilleur coup conseillé ({int(best[0]) + 1},{int(best[1]) + 1})"
     else:
         best_txt = "aucun meilleur coup disponible"
 

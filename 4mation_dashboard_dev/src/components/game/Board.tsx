@@ -38,9 +38,9 @@ function isSame(a: Move | null | undefined, r: number, c: number): boolean {
 /**
  * Largeur max du plateau : 572 px, mais aussi bornée par la hauteur de l'écran (portable,
  * téléphone en paysage) pour garder le plateau et le message de tour visibles sans défiler.
- * Plancher à 17rem pour rester jouable au doigt.
+ * Plancher à 20rem pour rester jouable au doigt.
  */
-const boardMaxWidth = "min(572px, max(17rem, calc(100dvh - 16rem)))";
+const boardMaxWidth = "min(572px, max(20rem, calc(100dvh - 16rem)))";
 
 function cellLabel(r: number, c: number, value: number, canPlay: boolean): string {
   const where = `Case ligne ${r + 1}, colonne ${c + 1}`;
@@ -103,13 +103,14 @@ export default function Board({
           const best = isSame(bestMove, r, c);
           const last = isSame(lastMove, r, c);
           const wrong = isSame(invalidMove, r, c);
+          // Vert et rouge orangé sont réservés aux résultats prouvés (gain ou défaite).
           const rateColor = best
             ? "var(--color-ok)"
-            : ratesExact
-              ? provenLoss
-                ? "var(--color-bad)"
-                : "var(--color-ok)"
-              : "var(--color-tx)";
+            : provenLoss || (ratesExact && rate !== undefined && rate <= 0.005)
+              ? "var(--color-bad)"
+              : ratesExact && rate !== undefined && rate >= 0.995
+                ? "var(--color-ok)"
+                : "var(--color-tx)";
 
           return (
             <button

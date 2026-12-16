@@ -24,7 +24,14 @@ export interface RuleDiagramProps {
 }
 
 /** Camp au trait d'après le nombre de cubes (rose pose toujours le premier). */
-function sideToMove(board: CellValue[][]): number {
+function sideToMove(board: CellValue[][], highlights: Record<string, HighlightKind>): number {
+  // Un dernier coup marqué fait foi : c'est à l'autre camp de jouer.
+  for (const [key, kind] of Object.entries(highlights)) {
+    if (kind !== "last") continue;
+    const [r, c] = key.split(",").map(Number);
+    const v = board[r]?.[c];
+    if (v === 1 || v === 2) return 3 - v;
+  }
   let a = 0;
   let b = 0;
   for (const row of board) for (const v of row) v === 1 ? a++ : v === 2 ? b++ : 0;
@@ -44,7 +51,7 @@ export default function RuleDiagram({
   compact = false,
 }: RuleDiagramProps) {
   const cols = board[0]?.length ?? 7;
-  const frameColor = sideColor(sideToMove(board));
+  const frameColor = sideColor(sideToMove(board, highlights));
   const text = caption ? gameWords(caption) : undefined;
   const boardStyle = {
     gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,

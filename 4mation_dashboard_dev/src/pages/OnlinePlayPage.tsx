@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Board, { emptyBoard } from "../components/game/Board";
 import MatchFoundOverlay from "../components/game/MatchFoundOverlay";
@@ -56,6 +56,20 @@ export default function OnlinePlayPage() {
   const [nickname, setNickname] = useState(getGuestName);
   const [joinCode, setJoinCode] = useState("");
   const online = useOnlineGame();
+  const boardRef = useRef<HTMLDivElement>(null);
+
+  // Adversaire trouvé : sur téléphone, on est souvent descendu dans les réglages (code de
+  // salle, recherche). On ramène le plateau à l'écran pour ne pas rater le début.
+  const matchFound = !!online.matchIntro;
+  useEffect(() => {
+    if (!matchFound) return;
+    const el = boardRef.current;
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > window.innerHeight) {
+      el.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
+  }, [matchFound]);
 
   const board =
     online.phase === "playing" && online.state?.board
@@ -98,6 +112,7 @@ export default function OnlinePlayPage() {
 
   const main = (
     <>
+      <div ref={boardRef} className="scroll-mt-3" />
       <PlayerStrip
         left={{
           label: opponent ? `${opponent.display_name} · ${opponent.elo} Elo` : "En attente d’un adversaire",

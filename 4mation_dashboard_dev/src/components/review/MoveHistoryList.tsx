@@ -40,7 +40,7 @@ export default function MoveHistoryList({
               type="button"
               onClick={() => onSelectMove(i + 1)}
               aria-current={on ? "true" : undefined}
-              className={`grid min-h-9 w-full cursor-pointer grid-cols-[30px_18px_minmax(0,1fr)_52px_auto] items-center gap-x-1 rounded-md px-2.5 text-left text-sm ${
+              className={`grid min-h-11 w-full lg:min-h-9 cursor-pointer grid-cols-[30px_18px_minmax(0,1fr)_52px_auto] items-center gap-x-1 rounded-md px-2.5 text-left text-sm ${
                 on ? "bg-panel shadow-[inset_2px_0_0_var(--color-rose)]" : "hover:bg-hover"
               }`}
             >

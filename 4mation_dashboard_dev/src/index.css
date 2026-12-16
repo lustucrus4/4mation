@@ -61,9 +61,12 @@ body {
   overflow-x: clip;
 }
 
-button {
-  font: inherit;
-  color: inherit;
+/* En couche de base : sinon cette règle écrase les utilitaires de couleur de Tailwind. */
+@layer base {
+  button {
+    font: inherit;
+    color: inherit;
+  }
 }
 
 /* Surbrillance accessible au clavier */

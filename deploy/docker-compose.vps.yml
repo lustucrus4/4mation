@@ -17,6 +17,7 @@ services:
   api:
     <<: *service
     container_name: 4mation-api
+    mem_limit: 2g
     command: [api]
     ports: ["127.0.0.1:8097:8097"]
     environment:
@@ -44,6 +45,7 @@ services:
   realtime:
     <<: *service
     container_name: 4mation-realtime
+    mem_limit: 384m
     command: [temps-reel]
     ports: ["127.0.0.1:8098:8098"]
     environment:
@@ -58,8 +60,10 @@ services:
       postgres: {condition: service_healthy}
       api: {condition: service_started}
 
+  # Construction de la base de positions : seulement avec COMPOSE_PROFILES=solveur dans .env.
   solver-filler:
     <<: *service
+    profiles: [solveur]
     container_name: 4mation-solver-filler
     command: [file]
     environment:
@@ -71,6 +75,7 @@ services:
 
   solver:
     <<: *service
+    profiles: [solveur]
     container_name: 4mation-solver
     command: [solveur]
     environment:

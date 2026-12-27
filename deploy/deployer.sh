@@ -29,6 +29,8 @@ publier_site() {
   mv "$site.nouveau" "$site"
 }
 
+demarres() { docker compose ps -aq | sort | xargs docker inspect -f '{{.State.StartedAt}}'; }
+
 # L'API et le temps réel répondent avant trois minutes, puis tiennent vingt secondes sans redémarrer.
 repond() {
   essai=0
@@ -38,10 +40,9 @@ repond() {
     [ "$essai" -lt 90 ] || return 1
     sleep 2
   done
-  services='4mation-api 4mation-realtime 4mation-solver-filler 4mation-solver'
-  depuis=$(docker inspect -f '{{.State.StartedAt}}' $services)
+  depuis=$(demarres)
   sleep 20
-  [ "$(docker inspect -f '{{.State.StartedAt}}' $services)" = "$depuis" ]
+  [ "$(demarres)" = "$depuis" ]
 }
 
 mettre_en_service() { docker compose up -d --remove-orphans; }
@@ -76,10 +77,7 @@ mettre_en_service
 
 if ! repond; then
   echo "La version $commit ne répond pas. Derniers messages :" >&2
-  for service in 4mation-api 4mation-realtime 4mation-solver-filler 4mation-solver; do
-    echo "== $service" >&2
-    docker logs --tail 15 "$service" >&2 || true
-  done
+  docker compose logs --no-color --tail 15 >&2 || true
   if image_existe 4mation:precedente; then
     docker tag 4mation:precedente 4mation:production
     mettre_en_service

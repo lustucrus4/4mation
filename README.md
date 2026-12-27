@@ -396,9 +396,9 @@ sh deployer.sh v2026.12.27  # une étiquette, une branche ou un commit donné en
 sh deployer.sh retour       # version d'avant
 ```
 
-Le script construit l'image, remplace l'API, le temps réel et le solveur, puis publie le site
+Le script construit l'image, remplace l'API et le temps réel, puis publie le site
 (`4mation_dashboard_deploy/`, à construire et à commiter avant). Si l'API ne répond pas, la version
-d'avant revient toute seule.
+d'avant revient toute seule. Le solveur ne tourne que si `.env` contient `COMPOSE_PROFILES=solveur`.
 
 Les conteneurs tournent sans droits (utilisateur 1000), en lecture seule sauf `/app/data`. Le vhost
 nginx est dans `deploy/nginx-4mation.conf.template` ; il ne change qu'à la main.

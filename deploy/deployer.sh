@@ -89,6 +89,10 @@ publier_site
 
 # Ne reste que l'image en service et celle d'avant.
 avant=$(docker image inspect -f '{{.Id}}' 4mation:precedente 2>/dev/null || true)
+# Un conteneur jamais démarré retient l'image d'avant : le nettoyage de nuit du serveur (docker image
+# prune) l'effacerait sinon, et « retour » ne trouverait plus rien.
+docker rm 4mation-avant >/dev/null 2>&1 || true
+[ -z "$avant" ] || docker create --name 4mation-avant 4mation:precedente true >/dev/null
 docker image ls 4mation --no-trunc --format '{{.ID}} {{.Tag}}' | while read -r id etiquette; do
   if [ "$id" != "$nouvelle" ] && [ "$id" != "$avant" ]; then
     docker rmi "4mation:$etiquette" >/dev/null || true

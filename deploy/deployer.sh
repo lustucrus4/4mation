@@ -32,12 +32,12 @@ publier_site() {
 demarres() { docker compose ps -aq | sort | xargs docker inspect -f '{{.State.StartedAt}}'; }
 
 # L'API et le temps réel répondent avant trois minutes, puis tiennent vingt secondes sans redémarrer.
+# /api/health compte toutes les positions de la base : elle peut mettre vingt secondes à répondre.
 repond() {
-  essai=0
-  until curl -fsS -m 5 -o /dev/null http://127.0.0.1:8097/api/health 2>/dev/null &&
+  limite=$(($(date +%s) + 180))
+  until curl -fsS -m 60 -o /dev/null http://127.0.0.1:8097/api/health 2>/dev/null &&
         curl -fsS -m 5 -o /dev/null 'http://127.0.0.1:8098/socket.io/?EIO=4&transport=polling' 2>/dev/null; do
-    essai=$((essai + 1))
-    [ "$essai" -lt 90 ] || return 1
+    [ "$(date +%s)" -lt "$limite" ] || return 1
     sleep 2
   done
   depuis=$(demarres)

@@ -30,7 +30,7 @@ Ce dossier est la **restructuration Lab211** du projet historique situé dans `.
 
 ├── script/                   # Moteur, Minimax optimisé, MCTS
 
-├── scripts/deploy_vps.sh     # Script déploiement VPS (SSH manuel)
+├── deploy/deployer.sh        # Met une version en ligne (à lancer sur le serveur)
 
 ├── nginx_4mation.conf        # Config Nginx frontend + API
 
@@ -375,56 +375,37 @@ l'envoi.
 
 ### Variables de production (`deploy/.env`)
 
-Voir `deploy/.env.example`. Deux variables changent le comportement :
+Voir `deploy/.env.example`. Deux variables comptent :
 
 - `SOLVER_WORKER_TOKEN` : jeton exigé par `/api/solver/work/*`. Sans lui, l'API refuse
   les workers (503) au lieu d'accepter des résultats anonymes. Les workers (conteneur
   `solver` et `scripts\run_local_worker.bat`) lisent la même variable.
-- `DEPLOY_REF` : branche ou étiquette git que les conteneurs déploient (défaut `master`).
-  Avec une étiquette (`git tag v2026.10.09 && git push origin v2026.10.09`), un push sur
-  `master` ne part plus en production sans décision.
+- `POSTGRES_PASSWORD` : mot de passe de la base, obligatoire. Celui qui figurait dans les anciennes
+  versions de ce dépôt public ne sert plus.
 
 
 
-### Procédure VPS (SSH)
+### Mettre une version en ligne
 
-
-
-1. Cloner/copier le repo dans `/opt/4mation/src` sur le VPS `72.61.96.171`
-
-2. Exécuter `scripts/deploy_vps.sh` (ou étapes manuelles ci-dessous)
-
-3. Copier `4mation_dashboard_deploy/` → `/var/www/4mation/`
-
-4. Lancer Gunicorn :
-
-
+Le code est figé dans une image Docker : un push sur `master` ne change rien en ligne, et redémarrer
+un conteneur non plus. Sur le serveur, dans le dossier du `docker-compose.yml` :
 
 ```bash
-
-cd /opt/4mation/src
-
-export PYTHONPATH=.:script
-
-gunicorn -c api/gunicorn_config.py api.app:app
-
+sh deployer.sh              # dernière version de master
+sh deployer.sh v2026.12.27  # une étiquette, une branche ou un commit donné en entier
+sh deployer.sh retour       # version d'avant
 ```
 
+Le script construit l'image, remplace l'API, le temps réel et le solveur, puis publie le site
+(`4mation_dashboard_deploy/`, à construire et à commiter avant). Si l'API ne répond pas, la version
+d'avant revient toute seule.
 
+Les conteneurs tournent sans droits (utilisateur 1000), en lecture seule sauf `/app/data`. Le vhost
+nginx est dans `deploy/nginx-4mation.conf.template` ; il ne change qu'à la main.
 
-5. Activer `nginx_4mation.conf` (deux vhosts : frontend + reverse proxy API)
-
-6. Certificats SSL :
-
-
-
-```bash
-
-sudo certbot --nginx -d 4mation.lab211.fr -d api-4mation.lab211.fr
-
-```
-
-
+Première installation : copier `deploy/docker-compose.vps.yml` sous le nom `docker-compose.yml` et
+`deploy/deployer.sh` dans un même dossier, y créer `.env` d'après `deploy/.env.example`, puis lancer
+le script.
 
 ### Frontend production
 

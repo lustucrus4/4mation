@@ -59,8 +59,9 @@ public/
 ## Build & déploiement
 
 Le build produit un site statique dans `../4mation_dashboard_deploy`, versionné et
-copié sur le VPS par le conteneur `nginx-sync`. Nginx redirige les routes client vers
-`index.html` (`try_files`), en laissant passer `solver.html` et les assets réels.
+mis en ligne avec l'API par `deploy/deployer.sh`, lancé sur le serveur. Nginx redirige les
+routes client vers `index.html` (`try_files`), en laissant passer `solver.html` et les assets
+réels.
 
 La CI (`.github/workflows/ci.yml`) lance `npm run check:diagrams` et `npm run build`
 à chaque push.

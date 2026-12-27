@@ -1,0 +1,11 @@
+# Seulement ce que l'image contient.
+*
+!api
+!script
+!4mation_dashboard_deploy
+!deploy/paquets.txt
+!deploy/demarrer.sh
+**/__pycache__
+**/.env*
+script/solver_rust/target
+script/solver/data

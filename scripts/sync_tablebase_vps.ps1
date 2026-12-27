@@ -98,6 +98,7 @@ docker stop $writers
 if [ -f "`$DATA/tablebase.db" ]; then mv "`$DATA/tablebase.db" "`$DATA/tablebase.db.avant-sync-`$STAMP"; fi
 rm -f "`$DATA/tablebase.db-wal" "`$DATA/tablebase.db-shm"
 mv $RemoteTmp "`$DATA/tablebase.db"
+chown 1000:1000 "`$DATA/tablebase.db"
 docker start $writers
 echo "ancienne base : `$DATA/tablebase.db.avant-sync-`$STAMP"
 "@

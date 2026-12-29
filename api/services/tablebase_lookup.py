@@ -543,10 +543,16 @@ class TablebaseLookup:
         return hit.best_move
 
     def stats(self) -> Dict[str, Any]:
+        """État de la base, pour `/api/health` : la réponse doit être immédiate.
+
+        `positions` est le numéro de la dernière ligne écrite, pas un compte exact : `COUNT(*)`
+        relit toute la table (317 millions de lignes en production, quinze secondes et plus).
+        Une position résolue à nouveau change de numéro, le chiffre est donc un peu au-dessus.
+        """
         conn = self._get_conn()
         if conn is None:
             return {"available": False, "path": str(self.db_path)}
-        pos = conn.execute("SELECT COUNT(*) FROM positions").fetchone()[0]
+        pos = conn.execute("SELECT MAX(rowid) FROM positions").fetchone()[0] or 0
         opening = conn.execute("SELECT COUNT(*) FROM opening_book").fetchone()[0]
         progress_row = conn.execute(
             "SELECT total_solved, current_phase, progress_percent FROM solver_progress WHERE id=1"

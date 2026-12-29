@@ -32,7 +32,8 @@ publier_site() {
 demarres() { docker compose ps -aq | sort | xargs docker inspect -f '{{.State.StartedAt}}'; }
 
 # L'API et le temps réel répondent avant trois minutes, puis tiennent vingt secondes sans redémarrer.
-# /api/health compte toutes les positions de la base : elle peut mettre vingt secondes à répondre.
+# Jusqu'au 29/12/2026, /api/health comptait toutes les positions de la base : « retour » vers une version
+# d'avant peut encore demander vingt secondes par réponse.
 repond() {
   limite=$(($(date +%s) + 180))
   until curl -fsS -m 60 -o /dev/null http://127.0.0.1:8097/api/health 2>/dev/null &&
